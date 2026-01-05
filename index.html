@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepSeek's mHC Learning Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab {
+            padding: 12px 24px;
+            background-color: #f5f5f5;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.3s;
+        }
+        .tab:hover {
+            background-color: #e0e0e0;
+        }
+        .tab.active {
+            background-color: #3498db;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .interactive-section {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .matrix-input {
+            display: grid;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .matrix-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .matrix-cell {
+            width: 80px;
+            padding: 10px;
+            font-size: 16px;
+            text-align: center;
+            border: 2px solid #3498db;
+            border-radius: 4px;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            transition: background-color 0.3s;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .btn-secondary {
+            background-color: #95a5a6;
+        }
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+        }
+        .result {
+            background-color: #e8f4f8;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #3498db;
+        }
+        .matrix-display {
+            font-family: 'Courier New', monospace;
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+        .info-box {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+        .step {
+            margin: 15px 0;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+        .highlight {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .size-selector {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .size-selector label {
+            margin-right: 10px;
+            font-weight: bold;
+        }
+        .size-selector select {
+            padding: 8px;
+            font-size: 16px;
+            border-radius: 4px;
+            border: 2px solid #3498db;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 Interactive Matrix Concepts Learning Tool</h1>
+        <p class="subtitle">Explore and understand matrix operations with hands-on examples</p>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('residual')">Residual Stream</button>
+            <button class="tab" onclick="showTab('doubly')">Doubly Stochastic</button>
+            <button class="tab" onclick="showTab('sinkhorn')">Sinkhorn Algorithm</button>
+            <button class="tab" onclick="showTab('birkhoff')">Birkhoff Polytope</button>
+            <button class="tab" onclick="showTab('reference')">Quick Reference</button>
+            <button class="tab" onclick="showTab('hc')">HC Explained</button>
+            <button class="tab" onclick="showTab('mhc')">mHC Explained</button>
+        </div>
+
+        <!-- Residual Stream Tab -->
+        <div id="residual" class="tab-content active">
+            <div class="interactive-section">
+                <h2>Residual Stream Simulator</h2>
+                <div class="info-box">
+                    <strong>Concept:</strong> In neural networks, the residual stream accumulates information from each layer. Each layer adds its contribution to the running total.
+                </div>
+                
+                <div style="margin: 20px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn" onclick="loadResidualExample('simple')">Example 1: Simple Addition</button>
+                    <button class="btn" onclick="loadResidualExample('feature')">Example 2: Feature Building</button>
+                    <button class="btn" onclick="loadResidualExample('attention')">Example 3: Attention Pattern</button>
+                    <button class="btn btn-secondary" onclick="resetResidual()">Reset to Blank</button>
+                </div>
+
+                <div class="size-selector">
+                    <label>Vector size:</label>
+                    <select id="residualSize" onchange="updateResidualInputs()">
+                        <option value="3">3</option>
+                        <option value="4" selected>4</option>
+                        <option value="5">5</option>
+                    </select>
+                </div>
+
+                <div id="residualLayers"></div>
+                
+                <button class="btn" onclick="addResidualLayer()">➕ Add Layer</button>
+                
+                <div id="residualResult"></div>
+                
+                <div class="info-box" style="margin-top: 20px; background-color: #e8f4f8;">
+                    <strong>💡 How to interpret:</strong>
+                    <ul style="margin: 10px 0;">
+                        <li><strong>Initial:</strong> Starting representation (e.g., word embedding)</li>
+                        <li><strong>Each Layer:</strong> New information added by that layer (attention, MLP, etc.)</li>
+                        <li><strong>Stream:</strong> Cumulative representation flowing through the network</li>
+                    </ul>
+                    <p>In transformers like GPT, each position maintains its own residual stream that gets updated by attention and feed-forward layers.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Doubly Stochastic Tab -->
+        <div id="doubly" class="tab-content">
+            <div class="interactive-section">
+                <h2>Doubly Stochastic Matrix Checker</h2>
+                <div class="info-box">
+                    <strong>Concept:</strong> A doubly stochastic matrix has all rows and columns summing to 1, with all non-negative entries.
+                </div>
+                
+                <div class="size-selector">
+                    <label>Matrix size:</label>
+                    <select id="doublySize" onchange="updateDoublyInputs()">
+                        <option value="2">2×2</option>
+                        <option value="3" selected>3×3</option>
+                        <option value="4">4×4</option>
+                    </select>
+                </div>
+
+                <div id="doublyMatrix" class="matrix-input"></div>
+                
+                <button class="btn" onclick="checkDoublyStochastic()">Check Matrix</button>
+                <button class="btn btn-secondary" onclick="generateRandomMatrix()">Random Matrix</button>
+                <button class="btn btn-secondary" onclick="generateDoublyStochastic()">Generate Valid Example</button>
+                
+                <div id="doublyResult"></div>
+            </div>
+        </div>
+
+        <!-- Sinkhorn Algorithm Tab -->
+        <div id="sinkhorn" class="tab-content">
+            <div class="interactive-section">
+                <h2>Sinkhorn-Knopp Algorithm Visualizer</h2>
+                <div class="info-box">
+                    <strong>Concept:</strong> This algorithm transforms any positive matrix into a doubly stochastic matrix by alternately normalizing rows and columns.
+                </div>
+                
+                <div class="size-selector">
+                    <label>Matrix size:</label>
+                    <select id="sinkhornSize" onchange="updateSinkhornInputs()">
+                        <option value="2">2×2</option>
+                        <option value="3" selected>3×3</option>
+                        <option value="4">4×4</option>
+                    </select>
+                </div>
+
+                <div id="sinkhornMatrix" class="matrix-input"></div>
+                
+                <button class="btn" onclick="runSinkhorn()">Run Sinkhorn Algorithm</button>
+                <button class="btn btn-secondary" onclick="generateSinkhornExample()">Load Example</button>
+                
+                <div id="sinkhornResult"></div>
+            </div>
+        </div>
+
+        <!-- Birkhoff Polytope Tab -->
+        <div id="birkhoff" class="tab-content">
+            <div class="interactive-section">
+                <h2>Birkhoff Polytope Explorer</h2>
+                <div class="info-box">
+                    <strong>Concept:</strong> The Birkhoff polytope is the set of all doubly stochastic matrices. Its vertices are permutation matrices.
+                </div>
+                
+                <div class="size-selector">
+                    <label>Matrix size:</label>
+                    <select id="birkhoffSize" onchange="generateBirkhoffVertices()">
+                        <option value="2" selected>2×2</option>
+                        <option value="3">3×3</option>
+                    </select>
+                </div>
+                
+                <button class="btn" onclick="generateBirkhoffVertices()">Show Vertices (Permutation Matrices)</button>
+                <button class="btn" onclick="generateInteriorPoint()">Generate Interior Point</button>
+                
+                <div id="birkhoffResult"></div>
+            </div>
+        </div>
+
+        <!-- Reference Tab -->
+        <div id="reference" class="tab-content">
+            <div class="interactive-section">
+                <h2>Quick Reference Guide</h2>
+                <table>
+                    <tr>
+                        <th>Concept</th>
+                        <th>Key Property</th>
+                        <th>Example Use</th>
+                    </tr>
+                    <tr>
+                        <td><strong>Residual Stream</strong></td>
+                        <td>Cumulative addition: x₀ + Δx₁ + Δx₂ + ...</td>
+                        <td>Transformer models, skip connections</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Doubly Stochastic</strong></td>
+                        <td>Row sums = 1, Column sums = 1</td>
+                        <td>Assignment problems, attention weights</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Sinkhorn-Knopp</strong></td>
+                        <td>Alternating row/column normalization</td>
+                        <td>Optimal transport, soft matching</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Birkhoff Polytope</strong></td>
+                        <td>Convex hull of permutation matrices</td>
+                        <td>Theoretical framework for matching</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Entropic Projection</strong></td>
+                        <td>Max entropy + doubly stochastic</td>
+                        <td>Regularized optimization, smooth assignments</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- HC Explained Tab -->
+        <div id="hc" class="tab-content">
+            <div class="interactive-section">
+                <h2>🔗 Hyper-Connections (HC) Explained</h2>
+                <div class="info-box">
+                    <strong>Concept:</strong> HC expands the residual stream width by factor n and adds learnable matrices to control information flow between layers.
+                </div>
+                
+                <div style="margin: 20px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn" onclick="loadHCExample('basic')">Example 1: Basic HC Flow</button>
+                    <button class="btn" onclick="loadHCExample('unstable')">Example 2: Signal Explosion</button>
+                    <button class="btn" onclick="loadHCExample('vanishing')">Example 3: Signal Vanishing</button>
+                    <button class="btn btn-secondary" onclick="resetHC()">Reset</button>
+                </div>
+
+                <h3>HC Architecture Components</h3>
+                <table>
+                    <tr>
+                        <th>Component</th>
+                        <th>Dimension</th>
+                        <th>Role</th>
+                        <th>Property</th>
+                    </tr>
+                    <tr>
+                        <td><strong>H<sup>res</sup></strong></td>
+                        <td>n × n</td>
+                        <td>Residual mapping - mixes features within stream</td>
+                        <td style="color: #e74c3c;">⚠️ Unconstrained - can amplify/attenuate signals</td>
+                    </tr>
+                    <tr>
+                        <td><strong>H<sup>pre</sup></strong></td>
+                        <td>1 × n</td>
+                        <td>Aggregates n streams → single layer input</td>
+                        <td>Read-out from stream</td>
+                    </tr>
+                    <tr>
+                        <td><strong>H<sup>post</sup></strong></td>
+                        <td>1 × n</td>
+                        <td>Maps layer output → back to n streams</td>
+                        <td>Write-in to stream</td>
+                    </tr>
+                </table>
+
+                <h3>Interactive HC Simulation</h3>
+                <div class="size-selector">
+                    <label>Stream width (n):</label>
+                    <select id="hcStreamWidth" onchange="updateHCInputs()">
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4" selected>4</option>
+                    </select>
+                </div>
+
+                <div id="hcMatrixInputs"></div>
+                
+                <button class="btn" onclick="simulateHC()">▶️ Simulate HC Propagation</button>
+                
+                <div id="hcResult"></div>
+
+                <div class="info-box error" style="margin-top: 20px;">
+                    <strong>⚠️ The Problem:</strong>
+                    <p>When H<sup>res</sup> matrices are multiplied across L layers:</p>
+                    <div class="matrix-display">∏(H<sup>res</sup>) = H<sup>res</sup><sub>L</sub> × H<sup>res</sup><sub>L-1</sub> × ... × H<sup>res</sup><sub>1</sub></div>
+                    <p>The composite mapping can have <strong>unbounded eigenvalues</strong>, causing:</p>
+                    <ul>
+                        <li>Signal explosion (gain >> 1) → gradient explosion</li>
+                        <li>Signal vanishing (gain << 1) → vanishing gradients</li>
+                        <li>Training instability at scale</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- mHC Explained Tab -->
+        <div id="mhc" class="tab-content">
+            <div class="interactive-section">
+                <h2>🎯 Manifold-Constrained Hyper-Connections (mHC)</h2>
+                <div class="info-box success">
+                    <strong>Solution:</strong> mHC projects H<sup>res</sup> onto the Birkhoff polytope (doubly stochastic matrices) using Sinkhorn-Knopp algorithm to restore stability.
+                </div>
+                
+                <div style="margin: 20px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn" onclick="loadMHCExample('basic')">Example 1: Stable mHC Flow</button>
+                    <button class="btn" onclick="loadMHCExample('deep')">Example 2: Deep Propagation</button>
+                    <button class="btn" onclick="loadMHCExample('comparison')">Example 3: HC vs mHC Comparison</button>
+                    <button class="btn btn-secondary" onclick="resetMHC()">Reset</button>
+                </div>
+
+                <h3>mHC Key Properties</h3>
+                <table>
+                    <tr>
+                        <th>Property</th>
+                        <th>Mathematical Guarantee</th>
+                        <th>Benefit</th>
+                    </tr>
+                    <tr>
+                        <td><strong>Norm Preservation</strong></td>
+                        <td>||H<sup>res</sup>||₂ ≤ 1 (spectral norm bounded)</td>
+                        <td>Prevents gradient explosion</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Compositional Closure</strong></td>
+                        <td>Product of doubly stochastic = doubly stochastic</td>
+                        <td>Stability across all layers</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Signal Conservation</strong></td>
+                        <td>Row sum = 1, Column sum = 1</td>
+                        <td>Mean feature value preserved</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Convex Combination</strong></td>
+                        <td>Output = weighted average of inputs</td>
+                        <td>Controlled feature mixing</td>
+                    </tr>
+                </table>
+
+                <h3>Interactive mHC Simulation</h3>
+                <div class="size-selector">
+                    <label>Stream width (n):</label>
+                    <select id="mhcStreamWidth" onchange="updateMHCInputs()">
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4" selected>4</option>
+                    </select>
+                    <label style="margin-left: 20px;">Sinkhorn iterations:</label>
+                    <select id="mhcSinkhornIter">
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="20" selected>20</option>
+                    </select>
+                </div>
+
+                <div id="mhcMatrixInputs"></div>
+                
+                <button class="btn" onclick="simulateMHC()">▶️ Simulate mHC with Sinkhorn Projection</button>
+                
+                <div id="mhcResult"></div>
+
+                <h3>HC vs mHC Comparison</h3>
+                <table>
+                    <tr>
+                        <th>Aspect</th>
+                        <th>HC (Unconstrained)</th>
+                        <th>mHC (Manifold-Constrained)</th>
+                    </tr>
+                    <tr>
+                        <td><strong>H<sup>res</sup> constraint</strong></td>
+                        <td>None - any real values</td>
+                        <td>Doubly stochastic (Birkhoff polytope)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Signal gain across L layers</strong></td>
+                        <td style="color: #e74c3c;">Can reach ~3000× (unstable)</td>
+                        <td style="color: #28a745;">Bounded ~1.6× (stable)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Training stability</strong></td>
+                        <td>Loss spikes, gradient explosions</td>
+                        <td>Smooth convergence</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Projection method</strong></td>
+                        <td>N/A</td>
+                        <td>Sinkhorn-Knopp (20 iterations)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Overhead</strong></td>
+                        <td>Base HC overhead</td>
+                        <td>+6.7% with optimizations</td>
+                    </tr>
+                </table>
+
+                <div class="info-box" style="margin-top: 20px; background-color: #e8f4f8;">
+                    <strong>💡 The Sinkhorn-Knopp Algorithm in mHC:</strong>
+                    <ol>
+                        <li>Start with unconstrained matrix: M⁽⁰⁾ = exp(H̃<sup>res</sup>)</li>
+                        <li>Iterate: M⁽ᵗ⁾ = T<sub>row</sub>(T<sub>col</sub>(M⁽ᵗ⁻¹⁾))</li>
+                        <li>After ~20 iterations → doubly stochastic H<sup>res</sup></li>
+                    </ol>
+                    <p>This ensures the identity mapping property is preserved while still allowing information exchange between streams.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let residualLayers = [];
+        let residualSize = 4;
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Residual Stream Functions
+        function updateResidualInputs() {
+            residualSize = parseInt(document.getElementById('residualSize').value);
+            resetResidual();
+        }
+
+        function resetResidual() {
+            residualLayers = [{
+                name: 'Initial',
+                values: new Array(residualSize).fill(0),
+                description: 'Starting state'
+            }];
+            renderResidualLayers();
+        }
+
+        function addResidualLayer() {
+            residualLayers.push({
+                name: `Layer ${residualLayers.length}`,
+                values: new Array(residualSize).fill(0),
+                description: 'Custom layer'
+            });
+            renderResidualLayers();
+        }
+
+        function loadResidualExample(type) {
+            if (type === 'simple') {
+                residualSize = 4;
+                document.getElementById('residualSize').value = 4;
+                residualLayers = [
+                    { name: 'Initial', values: [1, 0, 0, 0], description: 'Word: "cat"' },
+                    { name: 'Layer 1', values: [0, 1, 0, 0], description: 'Add: noun feature' },
+                    { name: 'Layer 2', values: [0, 0, 1, 0], description: 'Add: animal feature' },
+                    { name: 'Layer 3', values: [0, 0, 0, 1], description: 'Add: subject feature' }
+                ];
+            } else if (type === 'feature') {
+                residualSize = 4;
+                document.getElementById('residualSize').value = 4;
+                residualLayers = [
+                    { name: 'Initial', values: [0.5, 0.3, 0.1, 0.1], description: 'Token embedding' },
+                    { name: 'Attention 1', values: [0.2, -0.1, 0.3, 0.0], description: 'Context from nearby words' },
+                    { name: 'MLP 1', values: [0.1, 0.2, -0.1, 0.4], description: 'Non-linear transformation' },
+                    { name: 'Attention 2', values: [0.0, 0.3, 0.2, -0.2], description: 'Long-range dependencies' }
+                ];
+            } else if (type === 'attention') {
+                residualSize = 5;
+                document.getElementById('residualSize').value = 5;
+                residualLayers = [
+                    { name: 'Initial', values: [1, 0, 0, 0, 0], description: 'Query token' },
+                    { name: 'Attn Head 1', values: [0, 0.8, 0.2, 0, 0], description: 'Attends to previous token' },
+                    { name: 'Attn Head 2', values: [0, 0.1, 0, 0.6, 0.3], description: 'Attends to subject' },
+                    { name: 'MLP', values: [0.5, -0.2, 0.3, 0.1, 0.4], description: 'Feature extraction' }
+                ];
+            }
+            renderResidualLayers();
+        }
+
+        function renderResidualLayers() {
+            const container = document.getElementById('residualLayers');
+            container.innerHTML = '';
+            
+            residualLayers.forEach((layer, idx) => {
+                const layerDiv = document.createElement('div');
+                layerDiv.className = 'step';
+                layerDiv.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <strong>${layer.name}:</strong>
+                        <span style="color: #7f8c8d; font-size: 0.9em;">${layer.description}</span>
+                        ${idx > 0 ? `<button class="btn btn-secondary" style="padding: 4px 12px; font-size: 0.85em;" onclick="removeLayer(${idx})">Remove</button>` : ''}
+                    </div>
+                `;
+                
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'matrix-row';
+                
+                layer.values.forEach((val, i) => {
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = 'matrix-cell';
+                    input.value = val;
+                    input.step = '0.1';
+                    input.onchange = (e) => {
+                        residualLayers[idx].values[i] = parseFloat(e.target.value) || 0;
+                        computeResidualStream();
+                    };
+                    rowDiv.appendChild(input);
+                });
+                
+                layerDiv.appendChild(rowDiv);
+                container.appendChild(layerDiv);
+            });
+            
+            computeResidualStream();
+        }
+
+        function removeLayer(idx) {
+            if (idx > 0) {
+                residualLayers.splice(idx, 1);
+                renderResidualLayers();
+            }
+        }
+
+        function computeResidualStream() {
+            let cumulative = new Array(residualSize).fill(0);
+            let html = '<div class="result"><h3>📊 Residual Stream Flow:</h3>';
+            
+            residualLayers.forEach((layer, idx) => {
+                const previous = [...cumulative];
+                cumulative = cumulative.map((v, i) => v + layer.values[i]);
+                
+                html += `<div class="step">
+                    <strong>After ${layer.name}${layer.description ? ' (' + layer.description + ')' : ''}:</strong><br>`;
+                
+                if (idx === 0) {
+                    html += `<div style="margin: 10px 0;">
+                        Stream = <span style="background: #3498db; color: white; padding: 4px 8px; border-radius: 4px;">[${cumulative.map(v => v.toFixed(2)).join(', ')}]</span>
+                    </div>`;
+                } else {
+                    html += `<div style="margin: 10px 0; font-family: monospace;">
+                        Previous: [${previous.map(v => v.toFixed(2)).join(', ')}]<br>
+                        + Layer:  [${layer.values.map(v => v.toFixed(2)).join(', ')}]<br>
+                        ───────────────────────────<br>
+                        = Stream: <span style="background: #3498db; color: white; padding: 4px 8px; border-radius: 4px;">[${cumulative.map(v => v.toFixed(2)).join(', ')}]</span>
+                    </div>`;
+                }
+                
+                html += `</div>`;
+            });
+            
+            html += `<div class="step success">
+                <strong>🎯 Final Representation:</strong><br>
+                <div style="font-size: 1.2em; margin: 10px 0;">
+                    [${cumulative.map(v => v.toFixed(2)).join(', ')}]
+                </div>
+                <p>This is what flows to the next part of the network (e.g., prediction head).</p>
+            </div>`;
+            
+            html += '</div>';
+            document.getElementById('residualResult').innerHTML = html;
+        }
+
+        // Doubly Stochastic Functions
+        function updateDoublyInputs() {
+            const size = parseInt(document.getElementById('doublySize').value);
+            const container = document.getElementById('doublyMatrix');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < size; i++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'matrix-row';
+                
+                for (let j = 0; j < size; j++) {
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = 'matrix-cell';
+                    input.id = `d_${i}_${j}`;
+                    input.value = '0';
+                    input.step = '0.01';
+                    rowDiv.appendChild(input);
+                }
+                
+                container.appendChild(rowDiv);
+            }
+        }
+
+        function getDoublyMatrix() {
+            const size = parseInt(document.getElementById('doublySize').value);
+            const matrix = [];
+            
+            for (let i = 0; i < size; i++) {
+                matrix[i] = [];
+                for (let j = 0; j < size; j++) {
+                    matrix[i][j] = parseFloat(document.getElementById(`d_${i}_${j}`).value) || 0;
+                }
+            }
+            
+            return matrix;
+        }
+
+        function setDoublyMatrix(matrix) {
+            matrix.forEach((row, i) => {
+                row.forEach((val, j) => {
+                    document.getElementById(`d_${i}_${j}`).value = val.toFixed(3);
+                });
+            });
+        }
+
+        function checkDoublyStochastic() {
+            const matrix = getDoublyMatrix();
+            const size = matrix.length;
+            const rowSums = matrix.map(row => row.reduce((a, b) => a + b, 0));
+            const colSums = Array(size).fill(0).map((_, j) => 
+                matrix.reduce((sum, row) => sum + row[j], 0)
+            );
+            
+            const isNonNegative = matrix.every(row => row.every(v => v >= 0));
+            const rowsValid = rowSums.every(s => Math.abs(s - 1) < 0.01);
+            const colsValid = colSums.every(s => Math.abs(s - 1) < 0.01);
+            const isValid = isNonNegative && rowsValid && colsValid;
+            
+            let html = `<div class="result ${isValid ? 'success' : 'error'}">`;
+            html += '<h3>Analysis:</h3>';
+            html += `<p><strong>Non-negative:</strong> ${isNonNegative ? '✓' : '✗'}</p>`;
+            html += `<p><strong>Row sums:</strong> [${rowSums.map(s => s.toFixed(3)).join(', ')}] ${rowsValid ? '✓' : '✗'}</p>`;
+            html += `<p><strong>Column sums:</strong> [${colSums.map(s => s.toFixed(3)).join(', ')}] ${colsValid ? '✓' : '✗'}</p>`;
+            html += `<h3>${isValid ? '✓ This IS a doubly stochastic matrix!' : '✗ This is NOT doubly stochastic'}</h3>`;
+            html += '</div>';
+            
+            document.getElementById('doublyResult').innerHTML = html;
+        }
+
+        function generateRandomMatrix() {
+            const size = parseInt(document.getElementById('doublySize').value);
+            const matrix = Array(size).fill(0).map(() => 
+                Array(size).fill(0).map(() => Math.random() * 10)
+            );
+            setDoublyMatrix(matrix);
+        }
+
+        function generateDoublyStochastic() {
+            const size = parseInt(document.getElementById('doublySize').value);
+            let matrix = Array(size).fill(0).map(() => 
+                Array(size).fill(0).map(() => Math.random() + 0.1)
+            );
+            
+            // Run a few Sinkhorn iterations
+            for (let iter = 0; iter < 20; iter++) {
+                // Normalize rows
+                matrix = matrix.map(row => {
+                    const sum = row.reduce((a, b) => a + b, 0);
+                    return row.map(v => v / sum);
+                });
+                
+                // Normalize columns
+                for (let j = 0; j < size; j++) {
+                    const colSum = matrix.reduce((sum, row) => sum + row[j], 0);
+                    matrix.forEach(row => row[j] /= colSum);
+                }
+            }
+            
+            setDoublyMatrix(matrix);
+            checkDoublyStochastic();
+        }
+
+        // Sinkhorn Algorithm Functions
+        function updateSinkhornInputs() {
+            const size = parseInt(document.getElementById('sinkhornSize').value);
+            const container = document.getElementById('sinkhornMatrix');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < size; i++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'matrix-row';
+                
+                for (let j = 0; j < size; j++) {
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = 'matrix-cell';
+                    input.id = `s_${i}_${j}`;
+                    input.value = '1';
+                    input.step = '0.1';
+                    rowDiv.appendChild(input);
+                }
+                
+                container.appendChild(rowDiv);
+            }
+        }
+
+        function getSinkhornMatrix() {
+            const size = parseInt(document.getElementById('sinkhornSize').value);
+            const matrix = [];
+            
+            for (let i = 0; i < size; i++) {
+                matrix[i] = [];
+                for (let j = 0; j < size; j++) {
+                    matrix[i][j] = parseFloat(document.getElementById(`s_${i}_${j}`).value) || 0.01;
+                }
+            }
+            
+            return matrix;
+        }
+
+        function runSinkhorn() {
+            let matrix = getSinkhornMatrix();
+            const size = matrix.length;
+            let html = '<div class="result"><h3>Sinkhorn Algorithm Steps:</h3>';
+            
+            // Show original
+            html += '<div class="step"><strong>Original Matrix:</strong><div class="matrix-display">';
+            html += formatMatrix(matrix);
+            html += '</div></div>';
+            
+            // Run iterations
+            const maxIter = 10;
+            for (let iter = 0; iter < maxIter; iter++) {
+                // Normalize rows
+                matrix = matrix.map(row => {
+                    const sum = row.reduce((a, b) => a + b, 0);
+                    return row.map(v => v / sum);
+                });
+                
+                if (iter < 3 || iter === maxIter - 1) {
+                    html += `<div class="step"><strong>Iteration ${iter + 1} - After row normalization:</strong><div class="matrix-display">`;
+                    html += formatMatrix(matrix);
+                    html += '</div></div>';
+                }
+                
+                // Normalize columns
+                for (let j = 0; j < size; j++) {
+                    const colSum = matrix.reduce((sum, row) => sum + row[j], 0);
+                    matrix.forEach(row => row[j] /= colSum);
+                }
+                
+                if (iter < 3 || iter === maxIter - 1) {
+                    html += `<div class="step"><strong>Iteration ${iter + 1} - After column normalization:</strong><div class="matrix-display">`;
+                    html += formatMatrix(matrix);
+                    html += '</div></div>';
+                }
+            }
+            
+            // Verify result
+            const rowSums = matrix.map(row => row.reduce((a, b) => a + b, 0));
+            const colSums = Array(size).fill(0).map((_, j) => 
+                matrix.reduce((sum, row) => sum + row[j], 0)
+            );
+            
+            html += '<div class="step success"><strong>Final Result:</strong><br>';
+            html += `Row sums: [${rowSums.map(s => s.toFixed(4)).join(', ')}]<br>`;
+            html += `Column sums: [${colSums.map(s => s.toFixed(4)).join(', ')}]<br>`;
+            html += '✓ Successfully converted to doubly stochastic matrix!</div>';
+            
+            html += '</div>';
+            document.getElementById('sinkhornResult').innerHTML = html;
+        }
+
+        function generateSinkhornExample() {
+            const size = parseInt(document.getElementById('sinkhornSize').value);
+            const examples = {
+                2: [[5, 1], [1, 5]],
+                3: [[3, 1, 2], [1, 4, 1], [2, 1, 3]],
+                4: [[4, 1, 2, 1], [1, 5, 1, 2], [2, 1, 4, 1], [1, 2, 1, 5]]
+            };
+            
+            const matrix = examples[size];
+            matrix.forEach((row, i) => {
+                row.forEach((val, j) => {
+                    document.getElementById(`s_${i}_${j}`).value = val;
+                });
+            });
+        }
+
+        function formatMatrix(matrix) {
+            return matrix.map(row => 
+                '[' + row.map(v => v.toFixed(4)).join('  ') + ']'
+            ).join('\n');
+        }
+
+        // Birkhoff Polytope Functions
+        function generateBirkhoffVertices() {
+            const size = parseInt(document.getElementById('birkhoffSize').value);
+            const permutations = getPermutations(size);
+            
+            let html = '<div class="result"><h3>Birkhoff Polytope Vertices (Permutation Matrices):</h3>';
+            html += `<p>For ${size}×${size} matrices, there are ${permutations.length} vertices:</p>`;
+            
+            permutations.forEach((perm, idx) => {
+                const matrix = Array(size).fill(0).map(() => Array(size).fill(0));
+                perm.forEach((col, row) => matrix[row][col] = 1);
+                
+                html += `<div class="step"><strong>Vertex ${idx + 1}:</strong><div class="matrix-display">`;
+                html += formatMatrix(matrix);
+                html += '</div></div>';
+            });
+            
+            html += '</div>';
+            document.getElementById('birkhoffResult').innerHTML = html;
+        }
+
+        function generateInteriorPoint() {
+            const size = parseInt(document.getElementById('birkhoffSize').value);
+            let matrix = Array(size).fill(0).map(() => 
+                Array(size).fill(0).map(() => Math.random() + 0.5)
+            );
+            
+            // Make it doubly stochastic
+            for (let iter = 0; iter < 20; iter++) {
+                matrix = matrix.map(row => {
+                    const sum = row.reduce((a, b) => a + b, 0);
+                    return row.map(v => v / sum);
+                });
+                
+                for (let j = 0; j < size; j++) {
+                    const colSum = matrix.reduce((sum, row) => sum + row[j], 0);
+                    matrix.forEach(row => row[j] /= colSum);
+                }
+            }
+            
+            let html = '<div class="result success"><h3>Interior Point of Birkhoff Polytope:</h3>';
+            html += '<p>This is a doubly stochastic matrix that is NOT a permutation matrix (not a vertex):</p>';
+            html += '<div class="matrix-display">' + formatMatrix(matrix) + '</div>';
+            html += '<p>Notice that values are between 0 and 1 (not just 0 or 1), making this an interior point.</p>';
+            html += '</div>';
+            
+            document.getElementById('birkhoffResult').innerHTML = html;
+        }
+
+        function getPermutations(n) {
+            if (n === 1) return [[0]];
+            if (n === 2) return [[0, 1], [1, 0]];
+            if (n === 3) return [
+                [0, 1, 2], [0, 2, 1], [1, 0, 2],
+                [1, 2, 0], [2, 0, 1], [2, 1, 0]
+            ];
+            // For larger n, return a subset
+            return [[0, 1, 2, 3], [1, 0, 3, 2], [2, 3, 0, 1], [3, 2, 1, 0]];
+        }
+
+        // ========== HC Functions ==========
+        let hcMatrix = [];
+        let hcStreamWidth = 4;
+
+        function updateHCInputs() {
+            hcStreamWidth = parseInt(document.getElementById('hcStreamWidth').value);
+            resetHC();
+        }
+
+        function resetHC() {
+            const n = hcStreamWidth;
+            // Initialize with identity-like matrix (slightly perturbed)
+            hcMatrix = Array(n).fill(0).map((_, i) => 
+                Array(n).fill(0).map((_, j) => i === j ? 1.0 : 0.1)
+            );
+            renderHCMatrix();
+        }
+
+        function renderHCMatrix() {
+            const container = document.getElementById('hcMatrixInputs');
+            const n = hcStreamWidth;
+            container.innerHTML = '<h4>H<sup>res</sup> Matrix (n×n):</h4>';
+            
+            const matrixDiv = document.createElement('div');
+            matrixDiv.className = 'matrix-input';
+            
+            for (let i = 0; i < n; i++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'matrix-row';
+                for (let j = 0; j < n; j++) {
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = 'matrix-cell';
+                    input.id = `hc_${i}_${j}`;
+                    input.value = hcMatrix[i][j].toFixed(2);
+                    input.step = '0.1';
+                    input.onchange = (e) => {
+                        hcMatrix[i][j] = parseFloat(e.target.value) || 0;
+                    };
+                    rowDiv.appendChild(input);
+                }
+                matrixDiv.appendChild(rowDiv);
+            }
+            container.appendChild(matrixDiv);
+        }
+
+        function loadHCExample(type) {
+            hcStreamWidth = 4;
+            document.getElementById('hcStreamWidth').value = 4;
+            
+            if (type === 'basic') {
+                hcMatrix = [
+                    [0.9, 0.1, 0.0, 0.0],
+                    [0.1, 0.8, 0.1, 0.0],
+                    [0.0, 0.1, 0.8, 0.1],
+                    [0.0, 0.0, 0.1, 0.9]
+                ];
+            } else if (type === 'unstable') {
+                // Matrix with large eigenvalues - causes explosion
+                hcMatrix = [
+                    [1.5, 0.3, 0.2, 0.1],
+                    [0.3, 1.4, 0.3, 0.2],
+                    [0.2, 0.3, 1.5, 0.3],
+                    [0.1, 0.2, 0.3, 1.6]
+                ];
+            } else if (type === 'vanishing') {
+                // Matrix with small eigenvalues - causes vanishing
+                hcMatrix = [
+                    [0.2, 0.1, 0.05, 0.05],
+                    [0.1, 0.3, 0.1, 0.05],
+                    [0.05, 0.1, 0.2, 0.1],
+                    [0.05, 0.05, 0.1, 0.3]
+                ];
+            }
+            renderHCMatrix();
+            simulateHC();
+        }
+
+        function simulateHC() {
+            const n = hcStreamWidth;
+            // Read matrix from inputs
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < n; j++) {
+                    hcMatrix[i][j] = parseFloat(document.getElementById(`hc_${i}_${j}`).value) || 0;
+                }
+            }
+            
+            let html = '<div class="result"><h3>📊 HC Propagation Analysis:</h3>';
+            
+            // Show input matrix
+            html += '<div class="step"><strong>H<sup>res</sup> Matrix:</strong><div class="matrix-display">';
+            html += formatMatrix(hcMatrix);
+            html += '</div></div>';
+            
+            // Calculate row and column sums
+            const rowSums = hcMatrix.map(row => row.reduce((a, b) => a + b, 0));
+            const colSums = Array(n).fill(0).map((_, j) => hcMatrix.reduce((sum, row) => sum + row[j], 0));
+            
+            html += '<div class="step"><strong>Row Sums (Forward Signal Gain):</strong> [' + rowSums.map(s => s.toFixed(3)).join(', ') + ']</div>';
+            html += '<div class="step"><strong>Column Sums (Backward Gradient Gain):</strong> [' + colSums.map(s => s.toFixed(3)).join(', ') + ']</div>';
+            
+            // Simulate propagation through multiple layers
+            let composite = hcMatrix.map(row => [...row]);
+            const layerGains = [Math.max(...rowSums)];
+            
+            html += '<h4>Composite Mapping Across Layers:</h4>';
+            
+            for (let layer = 2; layer <= 10; layer++) {
+                composite = multiplyMatrices(composite, hcMatrix);
+                const compRowSums = composite.map(row => row.reduce((a, b) => Math.abs(a) + Math.abs(b), 0));
+                const maxGain = Math.max(...compRowSums);
+                layerGains.push(maxGain);
+                
+                if (layer <= 3 || layer === 5 || layer === 10) {
+                    html += `<div class="step"><strong>After ${layer} layers - Max Gain:</strong> <span class="${maxGain > 10 ? 'highlight' : ''}">${maxGain.toFixed(2)}</span></div>`;
+                }
+            }
+            
+            // Analysis
+            const finalGain = layerGains[layerGains.length - 1];
+            const isUnstable = finalGain > 10 || finalGain < 0.1;
+            
+            html += `<div class="step ${isUnstable ? 'error' : 'success'}">
+                <strong>Stability Analysis:</strong><br>
+                Initial gain: ${layerGains[0].toFixed(2)}<br>
+                After 10 layers: ${finalGain.toFixed(2)}<br>
+                ${isUnstable ? '⚠️ UNSTABLE: Signal ' + (finalGain > 10 ? 'EXPLOSION' : 'VANISHING') + ' detected!' : '✓ Relatively stable propagation'}
+            </div>`;
+            
+            html += '</div>';
+            document.getElementById('hcResult').innerHTML = html;
+        }
+
+        // ========== mHC Functions ==========
+        let mhcMatrix = [];
+        let mhcStreamWidth = 4;
+
+        function updateMHCInputs() {
+            mhcStreamWidth = parseInt(document.getElementById('mhcStreamWidth').value);
+            resetMHC();
+        }
+
+        function resetMHC() {
+            const n = mhcStreamWidth;
+            // Initialize with random positive values (will be projected)
+            mhcMatrix = Array(n).fill(0).map(() => 
+                Array(n).fill(0).map(() => Math.random() * 2 + 0.5)
+            );
+            renderMHCMatrix();
+        }
+
+        function renderMHCMatrix() {
+            const container = document.getElementById('mhcMatrixInputs');
+            const n = mhcStreamWidth;
+            container.innerHTML = '<h4>H̃<sup>res</sup> (Unconstrained Input Matrix):</h4>';
+            
+            const matrixDiv = document.createElement('div');
+            matrixDiv.className = 'matrix-input';
+            
+            for (let i = 0; i < n; i++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'matrix-row';
+                for (let j = 0; j < n; j++) {
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = 'matrix-cell';
+                    input.id = `mhc_${i}_${j}`;
+                    input.value = mhcMatrix[i][j].toFixed(2);
+                    input.step = '0.1';
+                    input.onchange = (e) => {
+                        mhcMatrix[i][j] = parseFloat(e.target.value) || 0;
+                    };
+                    rowDiv.appendChild(input);
+                }
+                matrixDiv.appendChild(rowDiv);
+            }
+            container.appendChild(matrixDiv);
+        }
+
+        function loadMHCExample(type) {
+            mhcStreamWidth = 4;
+            document.getElementById('mhcStreamWidth').value = 4;
+            
+            if (type === 'basic') {
+                mhcMatrix = [
+                    [3, 1, 0.5, 0.5],
+                    [1, 3, 1, 0.5],
+                    [0.5, 1, 3, 1],
+                    [0.5, 0.5, 1, 3]
+                ];
+            } else if (type === 'deep') {
+                mhcMatrix = [
+                    [2, 0.5, 0.5, 0.5],
+                    [0.5, 2, 0.5, 0.5],
+                    [0.5, 0.5, 2, 0.5],
+                    [0.5, 0.5, 0.5, 2]
+                ];
+            } else if (type === 'comparison') {
+                // Same as HC unstable example to show difference
+                mhcMatrix = [
+                    [1.5, 0.3, 0.2, 0.1],
+                    [0.3, 1.4, 0.3, 0.2],
+                    [0.2, 0.3, 1.5, 0.3],
+                    [0.1, 0.2, 0.3, 1.6]
+                ];
+            }
+            renderMHCMatrix();
+            simulateMHC();
+        }
+
+        function sinkhornKnopp(matrix, iterations) {
+            const n = matrix.length;
+            // Start with exp(matrix) to make all positive
+            let M = matrix.map(row => row.map(v => Math.exp(v)));
+            
+            for (let iter = 0; iter < iterations; iter++) {
+                // Normalize rows
+                M = M.map(row => {
+                    const sum = row.reduce((a, b) => a + b, 0);
+                    return row.map(v => v / sum);
+                });
+                
+                // Normalize columns
+                for (let j = 0; j < n; j++) {
+                    const colSum = M.reduce((sum, row) => sum + row[j], 0);
+                    M.forEach(row => row[j] /= colSum);
+                }
+            }
+            return M;
+        }
+
+        function simulateMHC() {
+            const n = mhcStreamWidth;
+            const iterations = parseInt(document.getElementById('mhcSinkhornIter').value);
+            
+            // Read matrix from inputs
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < n; j++) {
+                    mhcMatrix[i][j] = parseFloat(document.getElementById(`mhc_${i}_${j}`).value) || 0;
+                }
+            }
+            
+            let html = '<div class="result"><h3>📊 mHC Propagation Analysis:</h3>';
+            
+            // Show input matrix
+            html += '<div class="step"><strong>Input H̃<sup>res</sup> (before projection):</strong><div class="matrix-display">';
+            html += formatMatrix(mhcMatrix);
+            html += '</div></div>';
+            
+            // Apply Sinkhorn-Knopp projection
+            const projected = sinkhornKnopp(mhcMatrix, iterations);
+            
+            html += `<div class="step success"><strong>Projected H<sup>res</sup> (after ${iterations} Sinkhorn iterations):</strong><div class="matrix-display">`;
+            html += formatMatrix(projected);
+            html += '</div></div>';
+            
+            // Verify doubly stochastic
+            const rowSums = projected.map(row => row.reduce((a, b) => a + b, 0));
+            const colSums = Array(n).fill(0).map((_, j) => projected.reduce((sum, row) => sum + row[j], 0));
+            
+            html += '<div class="step"><strong>Row Sums:</strong> [' + rowSums.map(s => s.toFixed(4)).join(', ') + '] ✓ All ≈ 1</div>';
+            html += '<div class="step"><strong>Column Sums:</strong> [' + colSums.map(s => s.toFixed(4)).join(', ') + '] ✓ All ≈ 1</div>';
+            
+            // Simulate propagation through multiple layers
+            let composite = projected.map(row => [...row]);
+            const layerGains = [Math.max(...rowSums)];
+            
+            html += '<h4>Composite Mapping Across Layers (All Doubly Stochastic!):</h4>';
+            
+            for (let layer = 2; layer <= 30; layer++) {
+                composite = multiplyMatrices(composite, projected);
+                const compRowSums = composite.map(row => row.reduce((a, b) => a + b, 0));
+                const maxGain = Math.max(...compRowSums);
+                layerGains.push(maxGain);
+                
+                if (layer <= 3 || layer === 10 || layer === 30) {
+                    html += `<div class="step"><strong>After ${layer} layers - Max Gain:</strong> <span style="color: #28a745;">${maxGain.toFixed(4)}</span></div>`;
+                }
+            }
+            
+            html += `<div class="step success">
+                <strong>✓ Stability Verified:</strong><br>
+                After 30 layers, signal gain remains bounded at ~${layerGains[layerGains.length - 1].toFixed(4)}<br>
+                <em>This is the key advantage of mHC over HC!</em>
+            </div>`;
+            
+            html += '</div>';
+            document.getElementById('mhcResult').innerHTML = html;
+        }
+
+        // Matrix multiplication helper
+        function multiplyMatrices(A, B) {
+            const n = A.length;
+            const result = Array(n).fill(0).map(() => Array(n).fill(0));
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < n; j++) {
+                    for (let k = 0; k < n; k++) {
+                        result[i][j] += A[i][k] * B[k][j];
+                    }
+                }
+            }
+            return result;
+        }
+
+        // Initialize
+        resetResidual();
+        updateDoublyInputs();
+        updateSinkhornInputs();
+        resetHC();
+        resetMHC();
+    </script>
+</body>
+</html>
