@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scaling Laws - mHC Learning Tool</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Scaling Laws</h1>
+            <p>Understanding how model performance scales with size, data, and compute</p>
+        </header>
+
+        <div class="nav">
+            <span class="nav-section">Core:</span>
+            <a href="index.html">🏠 Home</a>
+            <a href="math.html">📐 Math</a>
+            <span class="nav-section">| mHC:</span>
+            <a href="mhc.html">📊 Demo</a>
+            <a href="infrastructure.html">⚙️ Infra</a>
+            <a href="experiments.html">📈 Results</a>
+            <span class="nav-section">| Transformers:</span>
+            <a href="attention.html">🎯 Attention</a>
+            <a href="transformer.html">🔄 Arch</a>
+            <a href="moe.html">🎛️ MoE</a>
+            <a href="training.html">🏋️ Training</a>
+            <a href="scaling.html" class="active">📊 Scaling</a>
+        </div>
+
+        <main>
+            <section class="concept">
+                <h2>📈 The Power of Scaling</h2>
+                <p>Scaling laws describe how model performance improves as we increase model size (N), dataset size (D), and compute (C). These relationships enable us to predict and plan large-scale model training.</p>
+                
+                <div class="key-insight">
+                    <h4>💡 Key Insight</h4>
+                    <p>Model performance follows predictable power-law relationships with scale, allowing us to extrapolate performance and optimize training efficiency.</p>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🎯 Empirical Scaling Laws</h2>
+                <p>Research from OpenAI, DeepMind, and others has established three main scaling relationships:</p>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>📏 Model Size (N) Scaling</h3>
+                        <p><strong>Relationship:</strong> Performance ∝ N^α</p>
+                        <p><strong>α values:</strong> ~0.076 for language modeling</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Power law relationship
+import numpy as np
+
+def performance_vs_params(params, alpha=0.076, base=1e-8):
+    return base * (params ** alpha)
+
+# Example: Doubling parameters from 1B to 2B
+perf_1b = performance_vs_params(1e9)
+perf_2b = performance_vs_params(2e9)
+improvement = (perf_2b - perf_1b) / perf_1b
+print(f"Performance improvement: {improvement:.2%}")
+# Output: ~5.3% improvement</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>📊 Dataset Size (D) Scaling</h3>
+                        <p><strong>Relationship:</strong> Performance ∝ D^β</p>
+                        <p><strong>β values:</strong> ~0.095 for language modeling</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Data scaling relationship
+def performance_vs_data(data_points, beta=0.095, base=1e-8):
+    return base * (data_points ** beta)
+
+# Example: Doubling training data
+perf_100b = performance_vs_data(100e9)
+perf_200b = performance_vs_data(200e9)
+improvement = (perf_200b - perf_100b) / perf_100b
+print(f"Performance improvement: {improvement:.2%}")
+# Output: ~6.6% improvement</parameter>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>⚡ Compute (C) Scaling</h3>
+                        <p><strong>Relationship:</strong> Performance ∝ C^γ</p>
+                        <p><strong>γ values:</strong> ~0.050 for language modeling</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Compute scaling relationship
+def performance_vs_compute(flops, gamma=0.050, base=1e-8):
+    return base * (flops ** gamma)
+
+# Example: Increasing compute by 10x
+perf_base = performance_vs_compute(1e21)
+perf_10x = performance_vs_compute(1e22)
+improvement = (perf_10x - perf_base) / perf_base
+print(f"Performance improvement: {improvement:.2%}")
+# Output: ~16.2% improvement</parameter>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🎯 Optimal Scaling</h2>
+                <p>To achieve maximum performance, we need to scale N, D, and C in balance. The optimal relationship follows:</p>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>⚖️ Chinchilla Optimality</h3>
+                        <p><strong>Key insight:</strong> Scale data and compute together while maintaining token-to-parameter ratio</p>
+                        <p><strong>Optimal ratio:</strong> ~20 tokens per parameter for language models</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Chinchilla optimal scaling
+def optimal_tokens_for_params(params):
+    """Return optimal number of training tokens for given parameters"""
+    return params * 20  # 20 tokens per parameter
+
+# Example: 7B parameter model
+params_7b = 7e9
+optimal_tokens = optimal_tokens_for_params(params_7b)
+print(f"Optimal tokens for 7B model: {optimal_tokens:.0e} tokens")
+# Output: 1.4e11 tokens (140 billion)</parameter>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>📐 Compute-Optimal Frontier</h3>
+                        <p><strong>Relationship:</strong> D ∝ C^(γ/β), N ∝ C^(γ/α)</p>
+                        <p><strong>Practical guidance:</strong> Increase all three dimensions simultaneously</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Compute-optimal scaling relationships
+alpha, beta, gamma = 0.076, 0.095, 0.050
+
+def optimal_scaling(target_compute):
+    """Given target compute, return optimal N and D"""
+    optimal_n = target_compute ** (gamma / alpha)
+    optimal_d = target_compute ** (gamma / beta)
+    return optimal_n, optimal_d
+
+# Example: 10x current compute
+current_compute = 1e21
+target_compute = 1e22
+n_opt, d_opt = optimal_scaling(target_compute)
+print(f"Optimal N: {n_opt:.1e}, D: {d_opt:.1e}")</parameter>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🔄 Dynamic Scaling</h3>
+                        <p><strong>Approach:</strong> Adjust ratios based on data availability and compute budget</p>
+                        <p><strong>Flexibility:</strong> Slightly suboptimal ratios can be compensated with better algorithms</p>
+                        <div class="code-example">
+                            <pre><parameter name="language-python"># Flexible scaling based on constraints
+def flexible_scaling(params, available_data, compute_budget):
+    # Adjust data-parameter ratio if constrained
+    optimal_ratio = 20
+    if available_data < params * optimal_ratio:
+        # Data-limited regime: prioritize larger models
+        effective_params = min(params, available_data / optimal_ratio)
+        return effective_params, available_data
+    else:
+        # Compute-limited regime: balance parameters and data
+        return params, min(available_data, compute_budget * optimal_ratio)</parameter>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🔄 Failure Modes & Saturation</h2>
+                <p>Understanding when scaling laws break down helps avoid inefficient training:</p>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>📉 Performance Saturation</h3>
+                        <p><strong>Symptoms:</strong> Performance plateaus despite more scale</p>
+                        <p><strong>Causes:</strong> Data quality issues, model architectural limits</p>
+                        <ul>
+                            <li><strong>Data quality:</strong> Diminishing returns from low-quality data</li>
+                            <li><strong>Architectural bottlenecks:</strong> Attention complexity O(n²)</li>
+                            <li><strong>Optimization limits:</strong> Training dynamics failures</li>
+                        </ul>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>⚠️ Overfitting Regime</h3>
+                        <p><strong>Symptoms:</strong> Training loss decreases but validation loss increases</p>
+                        <p><strong>Solution:</strong> Increase data size or use regularization</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Detect overfitting regime
+def detect_overfitting(train_loss, val_loss, patience=100):
+    if val_loss > min(val_loss[-patience:]) + 0.1:
+        return "Overfitting detected - need more data"
+    elif train_loss < 0.1 * val_loss:
+        return "Severe overfitting - increase regularization"
+    else:
+        return "Training in optimal regime"</parameter>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>💾 Compute Saturation</h3>
+                        <p><strong>Symptoms:</strong> Marginal improvements despite massive compute</p>
+                        <p><strong>Solutions:</strong> Algorithm improvements, architectural changes</p>
+                        <ul>
+                            <li><strong>Better optimizers:</strong> AdamW → AdaFactor → LION</li>
+                            <li><strong>Architecture improvements:</strong> SwiGLU, RoPE, RMSNorm</li>
+                            <li><strong>Training techniques:</strong> Curriculum learning, multi-task</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🧮 Practical Scaling Guidelines</h2>
+                <p>Actionable principles for efficient model scaling:</p>
+                
+                <div class="recipe-steps">
+                    <div class="recipe-step">
+                        <h4>1. 📊 Budget Planning</h4>
+                        <ul>
+                            <li><strong>Total budget:</strong> 10^21 FLOPs for GPT-3 class models</li>
+                            <li><strong>Parameter count:</strong> Scale N ∝ C^(γ/α) ≈ C^0.66</li>
+                            <li><strong>Training tokens:</strong> Scale D ∝ C^(γ/β) ≈ C^0.53</li>
+                            <li><strong>Compute efficiency:</strong> Target 30-50% model FLOPs utilization</li>
+                        </ul>
+                    </div>
+
+                    <div class="recipe-step">
+                        <h4>2. 🎯 Training Strategy</h4>
+                        <ul>
+                            <li><strong>Batch size:</strong> Increase with model size for efficiency</li>
+                            <li><strong>Learning rate:</strong> Scale as lr ∝ N^(-0.5)</li>
+                            <li><strong>Warmup:</strong> Linear warmup over 0.1% of total training</li>
+                            <li><strong>Cosine decay:</strong> Smooth learning rate scheduling</li>
+                        </ul>
+                    </div>
+
+                    <div class="recipe-step">
+                        <h4>3. 📈 Validation & Early Stopping</h4>
+                        <ul>
+                            <li><strong>Validation frequency:</strong> Every 100-1000 steps</li>
+                            <li><strong>Early stopping:</strong> Monitor validation loss plateau</li>
+                            <li><strong>Performance prediction:</strong> Use scaling laws to predict final performance</li>
+                            <li><strong>Efficiency metrics:</strong> Track tokens/sec/parameter</li>
+                        </ul>
+                    </div>
+
+                    <div class="recipe-step">
+                        <h4>4. 🔧 Optimization Tactics</h4>
+                        <ul>
+                            <li><strong>Mixed precision:</strong> 2x memory, 1.5x speed improvement</li>
+                            <li><strong>Gradient accumulation:</strong> Simulate larger batch sizes</li>
+                            <li><strong>Activation checkpointing:</strong> Trade compute for memory</li>
+                            <li><strong>Parallelism:</strong> TP+PP+DP for extreme scales</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🎯 Scaling to Extremes</h2>
+                <p>How current models compare to scaling predictions:</p>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>📊 GPT-4 Era Scaling</h3>
+                        <p><strong>Parameters:</strong> ~1 trillion (estimated)</p>
+                        <p><strong>Training tokens:</strong> ~13 trillion (estimated)</p>
+                        <p><strong>Compute:</strong> ~2×10^25 FLOPs (estimated)</p>
+                        <p><strong>Performance:</strong> Close to predicted scaling curve</p>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🚀 Future Scaling Frontiers</h3>
+                        <p><strong>Next milestone:</strong> 10^26 - 10^27 FLOPs training runs</p>
+                        <p><strong>Challenges:</strong> Data quality, optimization stability</p>
+                        <p><strong>Opportunities:</strong> Novel architectures, training techniques</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🔗 Connections to mHC</h2>
+                <p>mHC's impact on scaling laws:</p>
+                <ul>
+                    <li><strong>Improved stability:</strong> Better gradient flow enables larger models</li>
+                    <li><strong>Compute efficiency:</strong> Doubly stochastic constraints reduce training time</li>
+                    <li><strong>Better scaling:</strong> More predictable performance improvements</li>
+                    <li><strong>Algorithmic advantage:</strong> 6.7% compute overhead for significant stability gains</li>
+                </ul>
+                <div class="key-insight">
+                    <h4>💡 mHC Scaling Benefits</h4>
+                    <p>mHC's constrained optimization enables <strong>more predictable scaling behavior</strong> and <strong>better gradient preservation</strong> at extreme scales. This translates to <strong>more efficient training</strong> and <strong>better sample efficiency</strong> when following scaling laws.</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Part of the <a href="index.html">mHC Learning Tool</a> • 
+            <a href="training.html">Previous: Training</a> • 
+            <a href="infrastructure.html">Next: Infrastructure</a></p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

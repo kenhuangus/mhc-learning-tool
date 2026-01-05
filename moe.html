@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mixture of Experts (MoE) - Deep Learning</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+        h1 { text-align: center; color: #2c3e50; }
+        h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; margin-top: 40px; }
+        .nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
+        .nav a { padding: 8px 16px; color: #3498db; text-decoration: none; font-weight: bold; border-radius: 4px; transition: all 0.3s; }
+        .nav a:hover { background: #3498db; color: white; }
+        .nav-section { font-weight: bold; color: #7f8c8d; margin: 0 10px; }
+        .formula-box { background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); padding: 25px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3498db; font-family: 'Courier New', monospace; text-align: center; }
+        .code-block { background-color: #2c3e50; color: #ecf0f1; padding: 20px; border-radius: 8px; margin: 15px 0; overflow-x: auto; font-family: 'Courier New', monospace; font-size: 0.9em; white-space: pre; }
+        .info-box { background-color: #e8f4f8; border-left: 4px solid #17a2b8; padding: 15px; margin: 15px 0; border-radius: 4px; }
+        .warning-box { background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 15px 0; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
+        th { background-color: #3498db; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .expert-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; }
+        .expert-box { padding: 20px; border-radius: 8px; text-align: center; }
+        .expert-active { background: #27ae60; color: white; }
+        .expert-inactive { background: #bdc3c7; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎛️ Mixture of Experts (MoE)</h1>
+        
+        <div class="nav">
+            <span class="nav-section">Core:</span>
+            <a href="index.html">🏠 Home</a>
+            <a href="math.html">📐 Math</a>
+            <span class="nav-section">| mHC:</span>
+            <a href="mhc.html">📊 Demo</a>
+            <a href="infrastructure.html">⚙️ Infra</a>
+            <a href="experiments.html">📈 Results</a>
+            <span class="nav-section">| Transformers:</span>
+            <a href="attention.html">🎯 Attention</a>
+            <a href="transformer.html">🔄 Arch</a>
+            <a href="moe.html">🎛️ MoE</a>
+            <a href="training.html">🏋️ Training</a>
+            <a href="scaling.html">📊 Scaling</a>
+        </div>
+
+        <h2>1. MoE Concept</h2>
+        
+        <div class="info-box">
+            <strong>Key Idea:</strong> Replace a single large FFN with multiple "expert" FFNs. A gating network routes each token to only a few experts, enabling massive parameter scaling without proportional compute increase.
+        </div>
+
+        <div class="formula-box">
+            <strong>MoE(x) = Σ<sub>i</sub> G(x)<sub>i</sub> · E<sub>i</sub>(x)</strong><br><br>
+            where G(x) = TopK(Softmax(x · W<sub>g</sub>))
+        </div>
+
+        <h3>Expert Routing Visualization</h3>
+        <div style="text-align: center; margin: 20px 0;">
+            <p><strong>Input Token:</strong> "The cat sat on the mat"</p>
+            <div class="expert-grid">
+                <div class="expert-box expert-active">Expert 1<br>✓ Selected<br>Weight: 0.65</div>
+                <div class="expert-box expert-inactive">Expert 2<br>Not selected</div>
+                <div class="expert-box expert-active">Expert 3<br>✓ Selected<br>Weight: 0.35</div>
+                <div class="expert-box expert-inactive">Expert 4<br>Not selected</div>
+                <div class="expert-box expert-inactive">Expert 5<br>Not selected</div>
+                <div class="expert-box expert-inactive">Expert 6<br>Not selected</div>
+                <div class="expert-box expert-inactive">Expert 7<br>Not selected</div>
+                <div class="expert-box expert-inactive">Expert 8<br>Not selected</div>
+            </div>
+            <p style="color: #7f8c8d;">TopK=2: Only 2 of 8 experts are activated per token</p>
+        </div>
+
+        <h2>2. MoE Architecture</h2>
+        
+        <table>
+            <tr>
+                <th>Component</th>
+                <th>Description</th>
+                <th>DeepSeek-V3</th>
+            </tr>
+            <tr>
+                <td><strong>Routed Experts</strong></td>
+                <td>Specialized FFN networks</td>
+                <td>256 experts</td>
+            </tr>
+            <tr>
+                <td><strong>Shared Experts</strong></td>
+                <td>Always-active experts</td>
+                <td>1 shared expert</td>
+            </tr>
+            <tr>
+                <td><strong>TopK</strong></td>
+                <td>Experts activated per token</td>
+                <td>K=8</td>
+            </tr>
+            <tr>
+                <td><strong>Total Parameters</strong></td>
+                <td>All expert weights</td>
+                <td>671B</td>
+            </tr>
+            <tr>
+                <td><strong>Active Parameters</strong></td>
+                <td>Per-token compute</td>
+                <td>37B</td>
+            </tr>
+        </table>
+
+        <div class="code-block">class MoELayer:
+    def __init__(self, d_model, d_ff, n_experts, top_k):
+        self.n_experts = n_experts  # e.g., 64
+        self.top_k = top_k          # e.g., 6
+        
+        # Gating network
+        self.gate = np.random.randn(d_model, n_experts) * 0.02
+        
+        # Expert FFNs
+        self.experts = [
+            FFN(d_model, d_ff) for _ in range(n_experts)
+        ]
+    
+    def forward(self, x):
+        # x: [batch, seq, d_model]
+        batch, seq_len, d = x.shape
+        
+        # Compute gating scores
+        logits = x @ self.gate  # [batch, seq, n_experts]
+        
+        # TopK selection
+        top_k_logits, top_k_indices = topk(logits, self.top_k)
+        gates = softmax(top_k_logits)  # Normalize selected experts
+        
+        # Dispatch to experts
+        output = np.zeros_like(x)
+        for i in range(self.top_k):
+            expert_idx = top_k_indices[..., i]
+            gate_weight = gates[..., i:i+1]
+            
+            # Apply selected expert
+            for e in range(self.n_experts):
+                mask = (expert_idx == e)
+                if mask.any():
+                    expert_input = x[mask]
+                    expert_output = self.experts[e](expert_input)
+                    output[mask] += gate_weight[mask] * expert_output
+        
+        return output</div>
+
+        <h2>3. Load Balancing</h2>
+        
+        <div class="warning-box">
+            <strong>⚠️ Problem:</strong> Without balancing, some experts get overloaded (popular) while others are underutilized (dead experts). This wastes capacity and compute.
+        </div>
+
+        <h3>Balancing Strategies</h3>
+        <table>
+            <tr>
+                <th>Method</th>
+                <th>How it Works</th>
+                <th>Used By</th>
+            </tr>
+            <tr>
+                <td><strong>Auxiliary Loss</strong></td>
+                <td>Add loss term penalizing imbalanced routing</td>
+                <td>Switch Transformer, GShard</td>
+            </tr>
+            <tr>
+                <td><strong>Expert Choice</strong></td>
+                <td>Experts choose tokens instead of tokens choosing experts</td>
+                <td>Expert Choice</td>
+            </tr>
+            <tr>
+                <td><strong>Loss-Free Balancing</strong></td>
+                <td>Bias gating scores to balance without aux loss</td>
+                <td>DeepSeek-V3</td>
+            </tr>
+        </table>
+
+        <div class="code-block"># Auxiliary Loss for Load Balancing (Switch Transformer style)
+def compute_aux_loss(gates, n_experts, importance_weight=0.01):
+    """
+    gates: [batch * seq, n_experts] - routing probabilities
+    Returns auxiliary loss to encourage balanced expert usage
+    """
+    # Fraction of tokens routed to each expert
+    tokens_per_expert = gates.mean(dim=0)  # [n_experts]
+    
+    # Ideal: uniform distribution = 1/n_experts
+    uniform = 1.0 / n_experts
+    
+    # Coefficient of variation penalty
+    aux_loss = n_experts * (tokens_per_expert ** 2).sum()
+    
+    return importance_weight * aux_loss
+
+# Loss-Free Balancing (DeepSeek-V3 style)
+class LossFreeBalancing:
+    def __init__(self, n_experts):
+        self.bias = np.zeros(n_experts)  # Learnable bias per expert
+        self.ema_usage = np.ones(n_experts) / n_experts
+    
+    def forward(self, logits):
+        # Add bias to encourage underutilized experts
+        adjusted_logits = logits + self.bias
+        
+        # Update usage statistics (EMA)
+        usage = softmax(adjusted_logits).mean(axis=0)
+        self.ema_usage = 0.99 * self.ema_usage + 0.01 * usage
+        
+        # Adjust bias: decrease for overused, increase for underused
+        target = 1.0 / len(self.bias)
+        self.bias += 0.001 * (target - self.ema_usage)
+        
+        return adjusted_logits</div>
+
+        <h2>4. Shared Experts</h2>
+        
+        <div class="info-box">
+            <strong>DeepSeek Innovation:</strong> In addition to routed experts, always activate 1-2 "shared" experts for all tokens. This captures common patterns while specialized experts handle specific cases.
+        </div>
+
+        <div class="code-block">class DeepSeekMoE:
+    def __init__(self, d_model, d_ff, n_routed, n_shared, top_k):
+        # Routed experts (sparse)
+        self.routed_experts = [FFN(d_model, d_ff) for _ in range(n_routed)]
+        self.gate = np.random.randn(d_model, n_routed) * 0.02
+        self.top_k = top_k
+        
+        # Shared experts (always active)
+        self.shared_experts = [FFN(d_model, d_ff) for _ in range(n_shared)]
+    
+    def forward(self, x):
+        # Shared expert contribution (always computed)
+        shared_out = sum(expert(x) for expert in self.shared_experts)
+        
+        # Routed expert contribution (sparse)
+        logits = x @ self.gate
+        top_k_logits, indices = topk(logits, self.top_k)
+        gates = softmax(top_k_logits)
+        
+        routed_out = sparse_expert_forward(x, indices, gates, self.routed_experts)
+        
+        # Combine
+        return shared_out + routed_out</div>
+
+        <h2>5. Efficiency Considerations</h2>
+        
+        <table>
+            <tr>
+                <th>Aspect</th>
+                <th>Dense Model</th>
+                <th>MoE Model</th>
+            </tr>
+            <tr>
+                <td>FLOPs per token</td>
+                <td>Proportional to params</td>
+                <td>Only active params</td>
+            </tr>
+            <tr>
+                <td>Memory</td>
+                <td>All params in memory</td>
+                <td>All experts must fit</td>
+            </tr>
+            <tr>
+                <td>Communication</td>
+                <td>Minimal</td>
+                <td>All-to-all for expert routing</td>
+            </tr>
+            <tr>
+                <td>Batch efficiency</td>
+                <td>Regular</td>
+                <td>Irregular (load imbalance)</td>
+            </tr>
+        </table>
+
+        <div class="code-block"># DeepSeek-V3 Configuration
+config = {
+    'total_params': '671B',
+    'active_params': '37B',        # Only 5.5% active per token!
+    'n_routed_experts': 256,
+    'n_shared_experts': 1,
+    'top_k': 8,
+    'd_model': 7168,
+    'd_ff_expert': 2048,           # Smaller per-expert
+    'n_layers': 61,
+    
+    # Effective compute: 37B * forward + backward ≈ 111B FLOPs/token
+    # vs Dense 671B: 2 * 671B = 1342B FLOPs/token
+    # Speedup: ~12x compute reduction
+}</div>
+
+        <h2>6. Expert Parallelism</h2>
+        
+        <div class="info-box">
+            <strong>Training at Scale:</strong> Experts are distributed across GPUs. Requires all-to-all communication to route tokens to the correct expert device.
+        </div>
+
+        <div class="code-block"># Expert Parallelism Communication Pattern
+"""
+GPU 0: Experts 0-15     GPU 1: Experts 16-31
+GPU 2: Experts 32-47    GPU 3: Experts 48-63
+
+For each token:
+1. Compute gating on all GPUs (replicated)
+2. All-to-all: send tokens to GPU hosting selected expert
+3. Compute expert FFN locally
+4. All-to-all: return results to original GPU
+5. Combine weighted outputs
+
+Communication cost: O(batch * seq * d_model * 2)
+"""
+
+class ExpertParallelMoE:
+    def __init__(self, local_experts, world_size, rank):
+        self.local_experts = local_experts
+        self.experts_per_gpu = len(local_experts)
+        self.world_size = world_size
+        self.rank = rank
+    
+    def forward(self, x, gates, indices):
+        # Determine which tokens go to which GPU
+        expert_to_gpu = indices // self.experts_per_gpu
+        
+        # All-to-all: redistribute tokens
+        tokens_for_me = all_to_all_scatter(x, expert_to_gpu)
+        
+        # Local expert computation
+        local_output = self.compute_local(tokens_for_me)
+        
+        # All-to-all: gather results back
+        output = all_to_all_gather(local_output, expert_to_gpu)
+        
+        return output</div>
+
+        <div class="nav" style="margin-top: 30px;">
+            <a href="transformer.html">← Transformer</a>
+            <a href="index.html">🏠 Home</a>
+            <a href="training.html">Next: Training →</a>
+        </div>
+    </div>
+</body>
+</html>

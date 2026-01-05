@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infrastructure & Optimization - mHC Learning Tool</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚙️ Infrastructure & Optimization</h1>
+            <p>DeepSeek's advanced infrastructure: kernel fusion, TileLang, and DualPipe techniques</p>
+        </header>
+
+        <div class="nav">
+            <span class="nav-section">Core:</span>
+            <a href="index.html">🏠 Home</a>
+            <a href="math.html">📐 Math</a>
+            <span class="nav-section">| mHC:</span>
+            <a href="mhc.html">📊 Demo</a>
+            <a href="infrastructure.html" class="active">⚙️ Infra</a>
+            <a href="experiments.html">📈 Results</a>
+            <span class="nav-section">| Transformers:</span>
+            <a href="attention.html">🎯 Attention</a>
+            <a href="transformer.html">🔄 Arch</a>
+            <a href="moe.html">🎛️ MoE</a>
+            <a href="training.html">🏋️ Training</a>
+            <a href="scaling.html">📊 Scaling</a>
+        </div>
+
+        <main>
+            <section class="concept">
+                <h2>🚀 Infrastructure Overview</h2>
+                <p>DeepSeek's infrastructure focuses on efficient large-scale model training through advanced kernel fusion, specialized programming languages, and innovative parallel execution strategies.</p>
+                
+                <div class="key-insight">
+                    <h4>💡 Key Innovation</h4>
+                    <p>Traditional transformer training has significant bottlenecks in memory access, communication overhead, and sequential execution. DeepSeek's infrastructure addresses these with <strong>kernel fusion</strong>, <strong>TileLang</strong>, and <strong>DualPipe</strong> techniques.</p>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>⚡ Kernel Fusion Techniques</h2>
+                <p>Combine multiple operations into single kernels to reduce memory access and improve computational efficiency:</p>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>🔗 Fused Attention Kernels</h3>
+                        <p><strong>Problem:</strong> Separate Q, K, V projections, attention computation, and output projection</p>
+                        <p><strong>Solution:</strong> Fused kernel combining all operations</p>
+                        <div class="code-example">
+                            <pre><code class="language-cuda">// Fused attention kernel pseudocode
+__global__ void fused_attention(
+    float* input,           // [batch, seq, d_model]
+    float* output,          // [batch, seq, d_model]
+    float* qkv_weight,      // [3*d_model, d_model]
+    float* output_weight,   // [d_model, d_model]
+    float* attention_mask   // [batch, seq, seq]
+) {
+    // 1. Compute Q, K, V in shared memory
+    compute_qkv(input, qkv_weight, &q, &k, &v);
+    
+    // 2. Attention computation (QK^T / sqrt(d_k)) * V
+    compute_attention(q, k, v, attention_mask, &attn_output);
+    
+    // 3. Output projection
+    apply_output_projection(attn_output, output_weight, output);
+}</code></pre>
+                        </div>
+                        <p><strong>Benefits:</strong> 2-3x speedup, reduced memory traffic</p>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🔥 Fused Feed-Forward Networks</h3>
+                        <p><strong>Traditional:</strong> GELU → Mul → Linear operations separately</p>
+                        <p><strong>Fused:</strong> Single kernel for entire FFN block</p>
+                        <div class="code-example">
+                            <pre><code class="language-cuda">// Fused FFN kernel
+__global__ void fused_ffn(
+    float* input,          // [batch, seq, d_model]
+    float* intermediate,   // [batch, seq, 4*d_model]
+    float* output,         // [batch, seq, d_model]
+    float* gate_weight,    // [4*d_model, d_model]
+    float* up_weight,      // [4*d_model, d_model]
+    float* down_weight     // [d_model, 4*d_model]
+) {
+    // 1. Gate and Up projections
+    compute_gate_up(input, gate_weight, up_weight, intermediate);
+    
+    // 2. SwiGLU activation (SiLU)
+    apply_swiglu(intermediate);
+    
+    // 3. Down projection
+    compute_down(intermediate, down_weight, output);
+}</parameter>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🔄 mHC-Specific Fusion</h3>
+                        <p><strong>Challenge:</strong> Sinkhorn iterations require multiple matrix operations</p>
+                        <p><strong>Solution:</strong> Fused kernel for Sinkhorn algorithm</p>
+                        <div class="code-example">
+                            <pre><code class="language-cuda">// Fused mHC kernel
+__global__ void fused_mhc_residual(
+    float* x,              // [batch, seq, d_model]
+    float* mhc_weight,     // [d_model, d_model]
+    float* residual_weight,// [d_model, d_model]
+    int num_iterations     // Sinkhorn iterations
+) {
+    // 1. Standard residual connection
+    float* residual = compute_residual(x, residual_weight);
+    
+    // 2. mHC transformation with fused Sinkhorn
+    float* mhc_output = apply_mhc_transform(
+        residual, mhc_weight, num_iterations
+    );
+    
+    // 3. Combine with original input
+    add_residual(x, mhc_output, output);
+}</parameter>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🎯 TileLang: Specialized Programming Language</h2>
+                <p>DeepSeek developed TileLang for efficient tensor operations and memory management:</p>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>🏗️ Tile-Based Architecture</h3>
+                        <p><strong>Concept:</strong> Divide large tensors into tiles for efficient processing</p>
+                        <p><strong>Advantages:</strong> Better memory locality, reduced cache misses</p>
+                        <div class="code-example">
+                            <pre><code class="language-tilelang">// TileLang example for attention computation
+tile attention_tile {
+    // Define tile dimensions
+    tile_size: [batch=64, seq=512, heads=32, dim=64]
+    memory_layout: "NHSD"  // Batch, Heads, Seq, Dim
+    
+    // Operations within tile
+    operations: [
+        {
+            name: "qkv_projection"
+            input: "input_tensor"
+            output: "qkv_tensors"
+            computation: "matmul(input, weight_qkv)"
+            optimization: "shared_memory_fused"
+        },
+        {
+            name: "attention_computation"
+            input: "qkv_tensors"
+            output: "attention_output"
+            computation: "attention(q, k, v, mask)"
+            optimization: "register_tiling"
+        }
+    ]
+    
+    // Memory management
+    memory_strategy: {
+        l1_cache: "activations"
+        shared_memory: "qkv_tensors"
+        registers: "partial_sums"
+    }
+}</parameter>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>📊 Memory Hierarchy Optimization</h3>
+                        <p><strong>Level 1:</strong> Global memory (HBM) - 3TB/s bandwidth</p>
+                        <p><strong>Level 2:</strong> Shared memory (SMEM) - 16TB/s bandwidth</p>
+                        <p><strong>Level 3:</strong> Registers (REG) - 30TB/s bandwidth</p>
+                        <div class="code-example">
+                            <pre><code class="language-tilelang">// Memory hierarchy specification
+memory_hierarchy {
+    global_memory {
+        bandwidth: "3TB/s"
+        capacity: "80GB"
+        usage: ["model_weights", "training_data", "checkpoints"]
+    }
+    
+    shared_memory {
+        bandwidth: "16TB/s"
+        capacity: "164KB per SM"
+        usage: ["intermediate_activations", "tile_data"]
+    }
+    
+    register_file {
+        bandwidth: "30TB/s"
+        capacity: "256KB per SM"
+        usage: ["partial_computations", "loop_variables"]
+    }
+    
+    // Automatic data movement
+    data_movement {
+        strategy: "prefetch_predictive"
+        prefetch_distance: 3
+        cache_policy: "lru"
+    }
+}</parameter>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🔄 Automatic Parallelization</h3>
+                        <p><strong>SM-level:</strong> Distribute tiles across Streaming Multiprocessors</p>
+                        <p><strong>Warp-level:</strong> Parallelize within tiles using warps</p>
+                        <p><strong>Thread-level:</strong> Fine-grained parallelism</p>
+                        <div class="code-example">
+                            <pre><code class="language-tilelang">// Parallel execution specification
+parallel_execution {
+    sm_parallelism {
+        num_sms: 80  // H100 has 80 SMs
+        scheduling: "work_stealing"
+        load_balancing: "dynamic"
+    }
+    
+    warp_parallelism {
+        warps_per_sm: 4
+        threads_per_warp: 32
+        warp_scheduling: "cooperative"
+    }
+    
+    thread_parallelism {
+        threads_per_block: 1024
+        max_threads_per_sm: 2048
+        occupancy_optimization: true
+    }
+    
+    // Communication optimization
+    communication {
+        strategy: "overlap_compute_communication"
+        bandwidth_optimization: "tensor_parallel_aware"
+        latency_hiding: "double_buffering"
+    }
+}</parameter>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🔀 DualPipe: Bidirectional Pipeline Parallelism</h2>
+                <p>Innovative pipeline parallelism that overlaps forward and backward passes:</p>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>🔄 Traditional Pipeline Issues</h3>
+                        <p><strong>Problem 1:</strong> Pipeline bubbles during startup and drain</p>
+                        <p><strong>Problem 2:</strong> Sequential forward then backward execution</p>
+                        <p><strong>Problem 3:</strong> Inefficient device utilization</p>
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <span class="time">Step 1:</span> Forward pass Stage 1
+                            </div>
+                            <div class="timeline-item">
+                                <span class="time">Step 2:</span> Forward pass Stage 2
+                            </div>
+                            <div class="timeline-item">
+                                <span class="time">...</span> Continue forward
+                            </div>
+                            <div class="timeline-item">
+                                <span class="time">Step N:</span> Start backward pass
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>⚡ DualPipe Solution</h3>
+                        <p><strong>Innovation:</strong> Bidirectional pipeline with overlapping computation</p>
+                        <p><strong>Benefit:</strong> Eliminate pipeline bubbles, 2x throughput improvement</p>
+                        <div class="timeline">
+                            <div class="timeline-item active">
+                                <span class="time">Step 1:</span> Forward Stage 1 | Backward Stage N
+                            </div>
+                            <div class="timeline-item active">
+                                <span class="time">Step 2:</span> Forward Stage 2 | Backward Stage N-1
+                            </div>
+                            <div class="timeline-item">
+                                <span class="time">Step 3:</span> Forward Stage 3 | Backward Stage N-2
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🔧 Implementation Details</h3>
+                        <p><strong>Memory management:</strong> Separate forward/backward activation storage</p>
+                        <p><strong>Communication:</strong> Overlap with computation using CUDA streams</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># DualPipe implementation concept
+class DualPipeTransformer(nn.Module):
+    def __init__(self, layers, num_stages):
+        self.layers = layers
+        self.num_stages = num_stages
+        self.forward_stream = torch.cuda.Stream()
+        self.backward_stream = torch.cuda.Stream()
+        
+    def forward(self, x, micro_batch_idx):
+        # Forward pass on forward stream
+        with torch.cuda.stream(self.forward_stream):
+            x = self.forward_pipeline(x, micro_batch_idx)
+            
+        # Backward pass on backward stream (overlapping)
+        with torch.cuda.stream(self.backward_stream):
+            grad = self.backward_pipeline(x, micro_batch_idx)
+            
+        # Synchronize streams
+        torch.cuda.synchronize()
+        return x, grad</parameter>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🔧 Advanced Optimization Techniques</h2>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>📊 Communication Optimization</h3>
+                        <p><strong>Challenge:</strong> All-reduce operations bottleneck distributed training</p>
+                        <p><strong>Solutions:</strong></p>
+                        <ul>
+                            <li><strong>Hierarchical All-Reduce:</strong> Tree-based reduction</li>
+                            <li><strong>Overlap Communication:</strong> Compute while communicating</li>
+                            <li><strong>Gradient Compression:</strong> Quantize gradients to reduce bandwidth</li>
+                        </ul>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Hierarchical all-reduce
+class HierarchicalAllReduce:
+    def __init__(self, rank, world_size, intra_node_gpus=8):
+        self.rank = rank
+        self.intra_node_gpus = intra_node_gpus
+        self.node_id = rank // intra_node_gpus
+        
+    def reduce(self, tensor):
+        # Step 1: Intra-node reduction
+        intra_result = self.intra_node_reduce(tensor)
+        
+        # Step 2: Inter-node reduction (only one GPU per node)
+        if self.rank % self.intra_node_gpus == 0:
+            inter_result = self.inter_node_reduce(intra_result)
+            # Broadcast back to all nodes
+            self.inter_node_broadcast(inter_result)
+        else:
+            # Receive final result from node leader
+            inter_result = self.receive_from_node_leader()
+            
+        return inter_result</parameter>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>💾 Memory Optimization</h3>
+                        <p><strong>Activation Checkpointing:</strong> Trade compute for memory</p>
+                        <p><strong>Gradient Accumulation:</strong> Simulate larger batch sizes</p>
+                        <p><strong>Parameter Offloading:</strong> Move unused params to CPU</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Memory-efficient training with offloading
+class MemoryEfficientTrainer:
+    def __init__(self, model, cpu_offload=True):
+        self.model = model
+        self.cpu_offload = cpu_offload
+        
+    def train_step(self, batch):
+        # Offload unused parameters to CPU
+        if self.cpu_offload:
+            self.offload_inactive_params()
+            
+        # Enable activation checkpointing
+        with torch.cuda.amp.autocast():
+            with torch.utils.checkpoint.checkpoint_sequential(
+                self.model.transformer_layers, 
+                checkpointer.chunks
+            ):
+                output = self.model(batch)
+                loss = output.loss
+                
+        # Backward pass with gradient accumulation
+        self.scaler.scale(loss).backward()
+        
+        # Step optimizer (accumulated gradients)
+        if self.should_step():
+            self.scaler.step(self.optimizer)
+            self.scaler.update()
+            self.optimizer.zero_grad()
+            
+        # Reload parameters to GPU
+        if self.cpu_offload:
+            self.reload_params_to_gpu()</parameter>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🚀 Kernel Launch Optimization</h3>
+                        <p><strong>Challenge:</strong> GPU kernel launch overhead and occupancy</p>
+                        <p><strong>Solutions:</strong></p>
+                        <ul>
+                            <li><strong>Persistent Kernels:</strong> Keep threads active across iterations</li>
+                            <li><strong>Occupancy Optimization:</strong> Maximize

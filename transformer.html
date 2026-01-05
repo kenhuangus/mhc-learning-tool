@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformer Architecture - Deep Learning</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+        h1 { text-align: center; color: #2c3e50; }
+        h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; margin-top: 40px; }
+        h3 { color: #34495e; }
+        .nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
+        .nav a { padding: 8px 16px; color: #3498db; text-decoration: none; font-weight: bold; border-radius: 4px; transition: all 0.3s; }
+        .nav a:hover { background: #3498db; color: white; }
+        .nav-section { font-weight: bold; color: #7f8c8d; margin: 0 10px; }
+        .formula-box { background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); padding: 25px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3498db; font-family: 'Courier New', monospace; text-align: center; }
+        .code-block { background-color: #2c3e50; color: #ecf0f1; padding: 20px; border-radius: 8px; margin: 15px 0; overflow-x: auto; font-family: 'Courier New', monospace; font-size: 0.9em; white-space: pre; }
+        .info-box { background-color: #e8f4f8; border-left: 4px solid #17a2b8; padding: 15px; margin: 15px 0; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
+        th { background-color: #3498db; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .architecture-diagram { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 30px 0; }
+        .layer-block { padding: 15px 30px; border-radius: 8px; text-align: center; font-weight: bold; min-width: 200px; }
+        .attention-block { background: #3498db; color: white; }
+        .ffn-block { background: #e74c3c; color: white; }
+        .norm-block { background: #f39c12; color: white; }
+        .embed-block { background: #9b59b6; color: white; }
+        .arrow { font-size: 24px; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Transformer Architecture</h1>
+        
+        <div class="nav">
+            <span class="nav-section">Core:</span>
+            <a href="index.html">🏠 Home</a>
+            <a href="math.html">📐 Math</a>
+            <span class="nav-section">| mHC:</span>
+            <a href="mhc.html">📊 Demo</a>
+            <a href="infrastructure.html">⚙️ Infra</a>
+            <a href="experiments.html">📈 Results</a>
+            <span class="nav-section">| Transformers:</span>
+            <a href="attention.html">🎯 Attention</a>
+            <a href="transformer.html">🔄 Arch</a>
+            <a href="moe.html">🎛️ MoE</a>
+            <a href="training.html">🏋️ Training</a>
+            <a href="scaling.html">📊 Scaling</a>
+        </div>
+
+        <h2>1. High-Level Architecture</h2>
+        
+        <div class="info-box">
+            The Transformer architecture consists of stacked layers, each containing self-attention and feed-forward networks with residual connections.
+        </div>
+
+        <div class="architecture-diagram">
+            <div class="layer-block embed-block">Output Projection (Unembedding)</div>
+            <div class="arrow">↑</div>
+            <div class="layer-block norm-block">Final LayerNorm</div>
+            <div class="arrow">↑</div>
+            <div style="border: 2px dashed #3498db; padding: 20px; border-radius: 8px;">
+                <strong>× N Layers</strong>
+                <div class="architecture-diagram" style="margin: 10px 0;">
+                    <div class="layer-block ffn-block">Feed-Forward Network (FFN)</div>
+                    <div class="arrow">↑ + residual</div>
+                    <div class="layer-block norm-block">LayerNorm</div>
+                    <div class="arrow">↑</div>
+                    <div class="layer-block attention-block">Multi-Head Attention</div>
+                    <div class="arrow">↑ + residual</div>
+                    <div class="layer-block norm-block">LayerNorm</div>
+                </div>
+            </div>
+            <div class="arrow">↑</div>
+            <div class="layer-block embed-block">Positional Encoding + Token Embedding</div>
+            <div class="arrow">↑</div>
+            <div class="layer-block" style="background: #95a5a6; color: white;">Input Tokens</div>
+        </div>
+
+        <h2>2. Pre-Norm vs Post-Norm</h2>
+        
+        <table>
+            <tr>
+                <th>Aspect</th>
+                <th>Post-Norm (Original)</th>
+                <th>Pre-Norm (Modern)</th>
+            </tr>
+            <tr>
+                <td>Formula</td>
+                <td>x + LayerNorm(Sublayer(x))</td>
+                <td>x + Sublayer(LayerNorm(x))</td>
+            </tr>
+            <tr>
+                <td>Training</td>
+                <td>Requires warmup, can be unstable</td>
+                <td>More stable, easier to train</td>
+            </tr>
+            <tr>
+                <td>Used By</td>
+                <td>Original Transformer, BERT</td>
+                <td>GPT-2/3, LLaMA, DeepSeek</td>
+            </tr>
+        </table>
+
+        <div class="code-block">class TransformerBlock:
+    """Pre-Norm Transformer Block (GPT-style)"""
+    def __init__(self, d_model, n_heads, d_ff):
+        self.ln1 = LayerNorm(d_model)
+        self.attn = MultiHeadAttention(d_model, n_heads)
+        self.ln2 = LayerNorm(d_model)
+        self.ffn = FeedForward(d_model, d_ff)
+    
+    def forward(self, x, mask=None):
+        # Pre-Norm: normalize before sublayer
+        # Attention with residual
+        x = x + self.attn(self.ln1(x), mask)
+        # FFN with residual
+        x = x + self.ffn(self.ln2(x))
+        return x</div>
+
+        <h2>3. Feed-Forward Network (FFN)</h2>
+        
+        <div class="formula-box">
+            <strong>FFN(x) = σ(xW<sub>1</sub> + b<sub>1</sub>) W<sub>2</sub> + b<sub>2</sub></strong><br><br>
+            Modern variant (SwiGLU):<br>
+            <strong>FFN(x) = (Swish(xW<sub>gate</sub>) ⊙ xW<sub>up</sub>) W<sub>down</sub></strong>
+        </div>
+
+        <div class="code-block">class FeedForward:
+    """Standard FFN with GELU activation"""
+    def __init__(self, d_model, d_ff):
+        self.W1 = np.random.randn(d_model, d_ff) * 0.02
+        self.W2 = np.random.randn(d_ff, d_model) * 0.02
+    
+    def forward(self, x):
+        h = gelu(x @ self.W1)  # [batch, seq, d_ff]
+        return h @ self.W2     # [batch, seq, d_model]
+
+class SwiGLU_FFN:
+    """SwiGLU FFN (LLaMA, DeepSeek style)"""
+    def __init__(self, d_model, d_ff):
+        self.W_gate = np.random.randn(d_model, d_ff) * 0.02
+        self.W_up = np.random.randn(d_model, d_ff) * 0.02
+        self.W_down = np.random.randn(d_ff, d_model) * 0.02
+    
+    def forward(self, x):
+        gate = swish(x @ self.W_gate)  # Swish activation
+        up = x @ self.W_up
+        return (gate * up) @ self.W_down  # Element-wise multiply</div>
+
+        <h2>4. Positional Encoding</h2>
+        
+        <div class="info-box">
+            Transformers have no inherent notion of position. Positional encodings inject sequence order information.
+        </div>
+
+        <table>
+            <tr>
+                <th>Type</th>
+                <th>Formula</th>
+                <th>Models</th>
+            </tr>
+            <tr>
+                <td><strong>Sinusoidal</strong></td>
+                <td>PE(pos,2i) = sin(pos/10000^(2i/d))</td>
+                <td>Original Transformer</td>
+            </tr>
+            <tr>
+                <td><strong>Learned</strong></td>
+                <td>Embedding lookup</td>
+                <td>GPT-2, BERT</td>
+            </tr>
+            <tr>
+                <td><strong>RoPE</strong></td>
+                <td>Rotary position in Q,K</td>
+                <td>LLaMA, DeepSeek</td>
+            </tr>
+            <tr>
+                <td><strong>ALiBi</strong></td>
+                <td>Linear bias in attention</td>
+                <td>BLOOM</td>
+            </tr>
+        </table>
+
+        <div class="code-block"># Rotary Position Embedding (RoPE) - Used by LLaMA, DeepSeek
+def rope(x, seq_len, d_model, base=10000):
+    """
+    Apply rotary position embedding to x
+    x: [batch, seq, n_heads, d_k]
+    """
+    # Compute rotation frequencies
+    freqs = 1.0 / (base ** (np.arange(0, d_model, 2) / d_model))
+    positions = np.arange(seq_len)
+    angles = np.outer(positions, freqs)  # [seq, d_model/2]
+    
+    # Create rotation matrix
+    cos = np.cos(angles)
+    sin = np.sin(angles)
+    
+    # Split x into pairs and rotate
+    x1, x2 = x[..., ::2], x[..., 1::2]
+    x_rotated = np.concatenate([
+        x1 * cos - x2 * sin,
+        x1 * sin + x2 * cos
+    ], axis=-1)
+    
+    return x_rotated</div>
+
+        <h2>5. Layer Normalization</h2>
+        
+        <div class="formula-box">
+            <strong>LayerNorm(x) = γ ⊙ (x - μ) / √(σ² + ε) + β</strong><br><br>
+            RMSNorm (simpler):<br>
+            <strong>RMSNorm(x) = γ ⊙ x / √(mean(x²) + ε)</strong>
+        </div>
+
+        <div class="code-block">class RMSNorm:
+    """Root Mean Square Normalization (DeepSeek, LLaMA)"""
+    def __init__(self, d_model, eps=1e-6):
+        self.eps = eps
+        self.gamma = np.ones(d_model)  # Learnable scale
+    
+    def forward(self, x):
+        # Compute RMS
+        rms = np.sqrt(np.mean(x ** 2, axis=-1, keepdims=True) + self.eps)
+        # Normalize and scale
+        return self.gamma * (x / rms)</div>
+
+        <h2>6. Complete Transformer Implementation</h2>
+        
+        <div class="code-block">class Transformer:
+    def __init__(self, vocab_size, d_model, n_layers, n_heads, d_ff, max_seq_len):
+        self.d_model = d_model
+        
+        # Embeddings
+        self.token_emb = np.random.randn(vocab_size, d_model) * 0.02
+        self.pos_emb = np.random.randn(max_seq_len, d_model) * 0.02
+        
+        # Transformer blocks
+        self.blocks = [
+            TransformerBlock(d_model, n_heads, d_ff)
+            for _ in range(n_layers)
+        ]
+        
+        # Output
+        self.ln_final = RMSNorm(d_model)
+        self.lm_head = np.random.randn(d_model, vocab_size) * 0.02
+    
+    def forward(self, tokens):
+        batch, seq_len = tokens.shape
+        
+        # Embeddings
+        x = self.token_emb[tokens] + self.pos_emb[:seq_len]
+        
+        # Causal mask
+        mask = np.triu(np.ones((seq_len, seq_len)) * -1e9, k=1)
+        
+        # Transformer blocks
+        for block in self.blocks:
+            x = block(x, mask)
+        
+        # Output projection
+        x = self.ln_final(x)
+        logits = x @ self.lm_head  # [batch, seq, vocab_size]
+        
+        return logits
+
+# Example configuration (GPT-2 small)
+config = {
+    'vocab_size': 50257,
+    'd_model': 768,
+    'n_layers': 12,
+    'n_heads': 12,
+    'd_ff': 3072,
+    'max_seq_len': 1024
+}</div>
+
+        <h2>7. Model Size Calculations</h2>
+        
+        <table>
+            <tr>
+                <th>Component</th>
+                <th>Parameters</th>
+                <th>GPT-2 (117M)</th>
+            </tr>
+            <tr>
+                <td>Token Embedding</td>
+                <td>vocab × d_model</td>
+                <td>50257 × 768 = 38.6M</td>
+            </tr>
+            <tr>
+                <td>Attention (per layer)</td>
+                <td>4 × d_model²</td>
+                <td>4 × 768² = 2.4M</td>
+            </tr>
+            <tr>
+                <td>FFN (per layer)</td>
+                <td>2 × d_model × d_ff</td>
+                <td>2 × 768 × 3072 = 4.7M</td>
+            </tr>
+            <tr>
+                <td>LayerNorm (per layer)</td>
+                <td>4 × d_model</td>
+                <td>4 × 768 = 3K</td>
+            </tr>
+            <tr>
+                <td><strong>Total (12 layers)</strong></td>
+                <td>-</td>
+                <td><strong>~117M</strong></td>
+            </tr>
+        </table>
+
+        <div class="nav" style="margin-top: 30px;">
+            <a href="attention.html">← Attention</a>
+            <a href="index.html">🏠 Home</a>
+            <a href="moe.html">Next: MoE →</a>
+        </div>
+    </div>
+</body>
+</html>

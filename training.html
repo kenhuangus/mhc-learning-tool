@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Large-Scale Training - mHC Learning Tool</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏋️ Large-Scale Training</h1>
+            <p>Mastering parallelism, optimization, and scaling techniques for training massive models</p>
+        </header>
+
+        <div class="nav">
+            <span class="nav-section">Core:</span>
+            <a href="index.html">🏠 Home</a>
+            <a href="math.html">📐 Math</a>
+            <span class="nav-section">| mHC:</span>
+            <a href="mhc.html">📊 Demo</a>
+            <a href="infrastructure.html">⚙️ Infra</a>
+            <a href="experiments.html">📈 Results</a>
+            <span class="nav-section">| Transformers:</span>
+            <a href="attention.html">🎯 Attention</a>
+            <a href="transformer.html">🔄 Arch</a>
+            <a href="moe.html">🎛️ MoE</a>
+            <a href="training.html" class="active">🏋️ Training</a>
+            <a href="scaling.html">📊 Scaling</a>
+        </div>
+
+        <main>
+            <section class="concept">
+                <h2>🔄 Parallelism Strategies</h2>
+                <p>Training massive models requires distributing computation across multiple devices. Three main parallelism strategies work together:</p>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>🔗 Tensor Parallelism (TP)</h3>
+                        <p><strong>What:</strong> Split individual weight matrices across devices</p>
+                        <p><strong>When:</strong> For very large layers (> 1B parameters)</p>
+                        <p><strong>How:</strong></p>
+                        <ul>
+                            <li><strong>Horizontal:</strong> Split batch dimension across devices</li>
+                            <li><strong>Vertical:</strong> Split feature dimension across devices</li>
+                            <li><strong>Pipeline:</strong> Shard matrix multiplications</li>
+                        </ul>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Example: 2-way tensor parallel
+class TensorParallelLinear(nn.Module):
+    def __init__(self, in_features, out_features, tp_size=2):
+        self.in_features = in_features
+        self.out_features_per_gpu = out_features // tp_size
+        self.weight = torch.empty(self.out_features_per_gpu, in_features)
+        # Shard weight across devices
+        
+    def forward(self, x):
+        # x: [batch, seq, in_features]
+        # Apply local weight on each device
+        local_out = F.linear(x, self.weight)
+        # All-gather results across devices
+        return all_gather(local_out, dim=2)</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>📊 Pipeline Parallelism (PP)</h3>
+                        <p><strong>What:</strong> Split model layers across devices</p>
+                        <p><strong>When:</strong> For very deep models (> 100 layers)</p>
+                        <p><strong>How:</strong></p>
+                        <ul>
+                            <li><strong>Micro-batches:</strong> Split batch into smaller chunks</li>
+                            <li><strong>Pipeline stages:</strong> Each device handles consecutive layers</li>
+                            <li><strong>Fill/drain phases:</strong> Account for pipeline startup/shutdown</li>
+                        </ul>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Pipeline parallel training
+class PipelineParallelTransformer(nn.Module):
+    def __init__(self, layers_per_stage, num_stages):
+        self.layers = layers_per_stage
+        self.num_stages = num_stages
+        
+    def forward(self, x, micro_batch_idx):
+        # Forward pass through pipeline
+        for stage in range(self.num_stages):
+            x = self.layers[stage](x)
+            if stage < self.num_stages - 1:
+                x = send_to_next_stage(x, micro_batch_idx)
+        return x</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>📈 Data Parallelism (DP)</h3>
+                        <p><strong>What:</strong> Replicate entire model on each device</p>
+                        <p><strong>When:</strong> Basic scaling when model fits on single GPU</p>
+                        <p><strong>How:</strong></p>
+                        <ul>
+                            <li><strong>Replicate:</strong> Same model weights on all devices</li>
+                            <li><strong>Split batch:</strong> Each device processes subset of data</li>
+                            <li><strong>All-reduce gradients:</strong> Average gradients across devices</li>
+                        </ul>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Data parallel training loop
+for batch in dataloader:
+    # Split batch across devices
+    mini_batches = split_batch(batch, num_gpus)
+    
+    # Forward pass on each device
+    local_outputs = []
+    for gpu_id, mini_batch in enumerate(mini_batches):
+        with torch.cuda.device(gpu_id):
+            output = model(mini_batch)
+            local_outputs.append(output)
+    
+    # All-reduce gradients
+    all_reduce_gradients(model.parameters())
+    
+    # Average gradients and update
+    optimizer.step()</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>💾 Gradient Checkpointing</h2>
+                <p>Trade compute for memory by recomputing activations during backward pass instead of storing them.</p>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>🔄 Standard Forward Pass</h3>
+                        <p><strong>Memory usage:</strong> Store all activations</p>
+                        <p><strong>Compute:</strong> Forward + backward</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Memory usage: O(num_layers * batch_size * seq_len * hidden_dim)
+def forward_standard(x):
+    activations = []
+    for layer in layers:
+        x = layer(x)
+        activations.append(x)  # Store for backward
+    return x, activations</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>💡 Gradient Checkpointing</h3>
+                        <p><strong>Memory usage:</strong> Store only selected activations</p>
+                        <p><strong>Compute:</strong> Forward + Backward + Re-forward</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Memory efficient: recompute during backward
+@torch.utils.checkpoint.checkpoint
+def forward_checkpointed(x):
+    # Only save final output, recompute internal activations
+    for layer in layers:
+        x = layer(x)  # Recomputed during backward
+    return x
+
+# Or manually checkpoint specific layers
+def forward_selective(x):
+    x = layer1(x)  # Standard
+    x = checkpoint(layer2, x)  # Checkpointed
+    x = layer3(x)  # Standard
+    return x</code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="key-insight">
+                    <h4>💡 Memory vs Compute Trade-off</h4>
+                    <p><strong>Memory savings:</strong> 50-70% reduction in activation memory</p>
+                    <p><strong>Compute overhead:</strong> 20-50% additional forward computation</p>
+                    <p><strong>Best for:</strong> Very large models where memory is the bottleneck</p>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>⚡ Optimization Techniques</h2>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>📊 Mixed Precision Training</h3>
+                        <p>Use FP16 for forward/backward, FP32 for weight updates</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Automatic mixed precision
+with torch.cuda.amp.autocast():
+    output = model(input)
+    loss = criterion(output, target)
+
+# Gradient scaling to prevent underflow
+scaler.scale(loss).backward()
+scaler.step(optimizer)
+scaler.update()</code></pre>
+                        </div>
+                        <p><strong>Benefits:</strong> 2x memory reduction, 1.5-2x speedup</p>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🔥 Optimizer States Sharding</h3>
+                        <p>Distribute optimizer states across devices</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># ZeRO Stage 2: Shard optimizer states
+from deepspeed import zero
+
+# Wrap model with ZeRO optimizer
+model = deepspeed.init_inference(
+    model,
+    zero_stage=2,
+    sharded_ddp='zero_optimized'
+)
+
+# Works with Adam, AdamW, etc.
+optimizer = torch.optim.AdamW(
+    model.parameters(), 
+    lr=lr, 
+    weight_decay=wd
+)</code></pre>
+                        </div>
+                        <p><strong>Benefits:</strong> 4-8x memory reduction for optimizer states</p>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🔄 Activation Sharding</h3>
+                        <p>Distribute activation memory across devices</p>
+                        <div class="code-example">
+                            <pre><parameter name="language-python"># ZeRO Stage 3: Shard everything
+import fairscale
+
+model = fairscale.nn.Pipe(
+    fairscale.nn.m秀(1, 2, 3, 4),  # Wrap layers with activation checkpointing
+    balance=[1, 1, 1, 1],
+    chunks=8
+)</parameter>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🔧 Advanced Techniques</h2>
+                
+                <div class="concept-grid">
+                    <div class="concept-card">
+                        <h3>📦 Parameter Efficient Training (PEFT)</h3>
+                        <p><strong>LoRA:</strong> Add low-rank adapters to existing weights</p>
+                        <p><strong>AdaLoRA:</strong> Adaptive rank allocation</p>
+                        <p><strong>QLoRA:</strong> Quantized + LoRA</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># LoRA implementation
+class LoRALinear(nn.Module):
+    def __init__(self, in_features, out_features, rank=4):
+        super().__init__()
+        self.linear = nn.Linear(in_features, out_features)
+        self.lora_A = nn.Parameter(torch.empty((rank, in_features)))
+        self.lora_B = nn.Parameter(torch.empty((out_features, rank)))
+        
+    def forward(self, x):
+        # Original computation
+        h = self.linear(x)
+        # LoRA adaptation
+        lora = (self.lora_B @ self.lora_A) @ x.transpose(-2, -1)
+        return h + lora.transpose(-2, -1)</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="concept-card">
+                        <h3>🔄 Sequence Parallelism</h3>
+                        <p>Split sequence dimension across devices</p>
+                        <div class="code-example">
+                            <pre><code class="language-python"># Sequence parallel attention
+class SequenceParallelAttention(nn.Module):
+    def forward(self, x):
+        # Split sequence across devices
+        x_local = split_sequence_along_seq_dim(x)
+        
+        # Local attention computation
+        local_attn = self.local_attention(x_local)
+        
+        # Collect attention outputs
+        return gather_sequence_parallel_outputs(local_attn)</parameter>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🎯 Training Recipe</h2>
+                <p>Best practices for training large models efficiently:</p>
+                
+                <div class="recipe-steps">
+                    <div class="recipe-step">
+                        <h4>1. 📊 Model Profiling</h4>
+                        <ul>
+                            <li>Measure parameter count and memory usage</li>
+                            <li>Profile layer-wise compute and memory</li>
+                            <li>Identify bottlenecks</li>
+                        </ul>
+                    </div>
+
+                    <div class="recipe-step">
+                        <h4>2. 🎯 Strategy Selection</h4>
+                        <ul>
+                            <li><strong>TP:</strong> If individual layers too large</li>
+                            <li><strong>PP:</strong> If model depth is problematic</li>
+                            <li><strong>DP:</strong> For basic scaling</li>
+                            <li><strong>Combine:</strong> 3D parallelism (TP+PP+DP)</li>
+                        </ul>
+                    </div>
+
+                    <div class="recipe-step">
+                        <h4>3. ⚙️ Configuration</h4>
+                        <ul>
+                            <li>Use ZeRO optimizer sharding</li>
+                            <li>Enable gradient checkpointing</li>
+                            <li>Use mixed precision training</li>
+                            <li>Optimize batch size for hardware</li>
+                        </ul>
+                    </div>
+
+                    <div class="recipe-step">
+                        <h4>4. 🔄 Monitoring & Debugging</h4>
+                        <ul>
+                            <li>Monitor GPU memory utilization</li>
+                            <li>Track compute efficiency (TFLOPS)</li>
+                            <li>Profile communication overhead</li>
+                            <li>Validate convergence quality</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="concept">
+                <h2>🔗 Connections to mHC</h2>
+                <p>mHC training requires specific considerations:</p>
+                <ul>
+                    <li><strong>Sinkhorn iterations:</strong> Add 6.7% compute overhead per layer</li>
+                    <li><strong>Numerical stability:</strong> Requires careful handling of logarithmic operations</li>
+                    <li><strong>Gradient flow:</strong> Doubly stochastic constraints ensure stable gradients</li>
+                    <li><strong>Memory footprint:</strong> Additional temporary matrices for Sinkhorn algorithm</li>
+                </ul>
+                <div class="key-insight">
+                    <h4>💡 mHC Training Benefits</h4>
+                    <p>mHC's constrained optimization leads to <strong>more stable training</strong> and <strong>better gradient flow</strong>, compensating for the small computational overhead. The improved signal preservation actually <strong>reduces total training time</strong> in practice.</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Part of the <a href="index.html">mHC Learning Tool</a> • 
+            <a href="moe.html">Previous: MoE</a> • 
+            <a href="scaling.html">Next: Scaling Laws</a></p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

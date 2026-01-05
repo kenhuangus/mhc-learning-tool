@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attention Mechanisms - Deep Learning</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+        h1 { text-align: center; color: #2c3e50; }
+        h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; margin-top: 40px; }
+        h3 { color: #34495e; }
+        .nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
+        .nav a { padding: 8px 16px; color: #3498db; text-decoration: none; font-weight: bold; border-radius: 4px; transition: all 0.3s; }
+        .nav a:hover { background: #3498db; color: white; }
+        .nav-section { font-weight: bold; color: #7f8c8d; margin: 0 10px; }
+        .formula-box { background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); padding: 25px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3498db; font-family: 'Courier New', monospace; text-align: center; }
+        .code-block { background-color: #2c3e50; color: #ecf0f1; padding: 20px; border-radius: 8px; margin: 15px 0; overflow-x: auto; font-family: 'Courier New', monospace; font-size: 0.9em; white-space: pre; }
+        .info-box { background-color: #e8f4f8; border-left: 4px solid #17a2b8; padding: 15px; margin: 15px 0; border-radius: 4px; }
+        .example-box { background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 15px 0; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
+        th { background-color: #3498db; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .matrix-display { font-family: 'Courier New', monospace; background-color: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; margin: 10px 0; }
+        .btn { background-color: #3498db; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; margin: 5px; }
+        .btn:hover { background-color: #2980b9; }
+        #attentionDemo { margin: 20px 0; }
+        .attention-grid { display: grid; grid-template-columns: repeat(4, 60px); gap: 5px; margin: 20px auto; width: fit-content; }
+        .attention-cell { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Attention Mechanisms</h1>
+        
+        <div class="nav">
+            <span class="nav-section">Core:</span>
+            <a href="index.html">🏠 Home</a>
+            <a href="math.html">📐 Math</a>
+            <span class="nav-section">| mHC:</span>
+            <a href="mhc.html">📊 Demo</a>
+            <a href="infrastructure.html">⚙️ Infra</a>
+            <a href="experiments.html">📈 Results</a>
+            <span class="nav-section">| Transformers:</span>
+            <a href="attention.html">🎯 Attention</a>
+            <a href="transformer.html">🔄 Arch</a>
+            <a href="moe.html">🎛️ MoE</a>
+            <a href="training.html">🏋️ Training</a>
+            <a href="scaling.html">📊 Scaling</a>
+        </div>
+
+        <h2>1. Self-Attention Fundamentals</h2>
+        
+        <div class="info-box">
+            <strong>Core Idea:</strong> Self-attention allows each position in a sequence to attend to all other positions, computing weighted combinations based on learned relationships.
+        </div>
+
+        <div class="formula-box">
+            <strong>Attention(Q, K, V) = softmax(QK<sup>T</sup> / √d<sub>k</sub>) V</strong>
+        </div>
+
+        <h3>Components</h3>
+        <table>
+            <tr><th>Component</th><th>Shape</th><th>Description</th></tr>
+            <tr><td><strong>Query (Q)</strong></td><td>[seq_len, d_k]</td><td>What we're looking for</td></tr>
+            <tr><td><strong>Key (K)</strong></td><td>[seq_len, d_k]</td><td>What we're matching against</td></tr>
+            <tr><td><strong>Value (V)</strong></td><td>[seq_len, d_v]</td><td>What we retrieve</td></tr>
+            <tr><td><strong>d_k</strong></td><td>scalar</td><td>Key dimension (for scaling)</td></tr>
+        </table>
+
+        <h3>Interactive Attention Visualization</h3>
+        <div id="attentionDemo">
+            <button class="btn" onclick="generateAttention()">Generate Random Attention</button>
+            <button class="btn" onclick="showCausalMask()">Show Causal Mask</button>
+            <div id="attentionMatrix"></div>
+        </div>
+
+        <div class="code-block">import numpy as np
+
+def self_attention(Q, K, V):
+    """
+    Q, K, V: [seq_len, d_k]
+    Returns: [seq_len, d_v]
+    """
+    d_k = K.shape[-1]
+    
+    # Compute attention scores
+    scores = Q @ K.T / np.sqrt(d_k)  # [seq_len, seq_len]
+    
+    # Apply softmax
+    weights = np.exp(scores) / np.exp(scores).sum(axis=-1, keepdims=True)
+    
+    # Weighted sum of values
+    output = weights @ V  # [seq_len, d_v]
+    
+    return output, weights
+
+# Example
+seq_len, d_k = 4, 8
+Q = np.random.randn(seq_len, d_k)
+K = np.random.randn(seq_len, d_k)
+V = np.random.randn(seq_len, d_k)
+
+output, weights = self_attention(Q, K, V)
+print(f"Attention weights shape: {weights.shape}")  # (4, 4)
+print(f"Output shape: {output.shape}")  # (4, 8)</div>
+
+        <h2>2. Multi-Head Attention (MHA)</h2>
+        
+        <div class="formula-box">
+            <strong>MultiHead(Q, K, V) = Concat(head<sub>1</sub>, ..., head<sub>h</sub>) W<sup>O</sup></strong><br>
+            where head<sub>i</sub> = Attention(QW<sub>i</sub><sup>Q</sup>, KW<sub>i</sub><sup>K</sup>, VW<sub>i</sub><sup>V</sup>)
+        </div>
+
+        <div class="code-block">class MultiHeadAttention:
+    def __init__(self, d_model, n_heads):
+        self.d_model = d_model
+        self.n_heads = n_heads
+        self.d_k = d_model // n_heads
+        
+        # Projection matrices
+        self.W_Q = np.random.randn(d_model, d_model) * 0.02
+        self.W_K = np.random.randn(d_model, d_model) * 0.02
+        self.W_V = np.random.randn(d_model, d_model) * 0.02
+        self.W_O = np.random.randn(d_model, d_model) * 0.02
+    
+    def forward(self, X, mask=None):
+        batch, seq_len, _ = X.shape
+        
+        # Project to Q, K, V
+        Q = X @ self.W_Q  # [batch, seq, d_model]
+        K = X @ self.W_K
+        V = X @ self.W_V
+        
+        # Reshape for multi-head: [batch, n_heads, seq, d_k]
+        Q = Q.reshape(batch, seq_len, self.n_heads, self.d_k).transpose(0,2,1,3)
+        K = K.reshape(batch, seq_len, self.n_heads, self.d_k).transpose(0,2,1,3)
+        V = V.reshape(batch, seq_len, self.n_heads, self.d_k).transpose(0,2,1,3)
+        
+        # Attention per head
+        scores = Q @ K.transpose(0,1,3,2) / np.sqrt(self.d_k)
+        if mask is not None:
+            scores = scores + mask * -1e9
+        weights = softmax(scores, axis=-1)
+        out = weights @ V  # [batch, n_heads, seq, d_k]
+        
+        # Concat heads
+        out = out.transpose(0,2,1,3).reshape(batch, seq_len, self.d_model)
+        return out @ self.W_O</div>
+
+        <h2>3. Efficient Attention Variants</h2>
+        
+        <table>
+            <tr><th>Variant</th><th>Parameters</th><th>KV Cache</th><th>Use Case</th></tr>
+            <tr>
+                <td><strong>MHA</strong><br>(Multi-Head)</td>
+                <td>4 × d² × n_heads</td>
+                <td>O(seq × d × n_heads)</td>
+                <td>Standard, full capacity</td>
+            </tr>
+            <tr>
+                <td><strong>MQA</strong><br>(Multi-Query)</td>
+                <td>d² × (n_heads + 2)</td>
+                <td>O(seq × d)</td>
+                <td>Fast inference, 1 KV head</td>
+            </tr>
+            <tr>
+                <td><strong>GQA</strong><br>(Grouped-Query)</td>
+                <td>d² × (n_heads + 2g)</td>
+                <td>O(seq × d × g)</td>
+                <td>Balance quality/speed</td>
+            </tr>
+            <tr>
+                <td><strong>MLA</strong><br>(Multi-Head Latent)</td>
+                <td>d² × (n_heads + r)</td>
+                <td>O(seq × r)</td>
+                <td>DeepSeek-V2, compressed KV</td>
+            </tr>
+        </table>
+
+        <div class="code-block"># Grouped Query Attention (GQA)
+class GroupedQueryAttention:
+    def __init__(self, d_model, n_heads, n_kv_heads):
+        self.n_heads = n_heads          # Query heads: 32
+        self.n_kv_heads = n_kv_heads    # KV heads: 8
+        self.group_size = n_heads // n_kv_heads  # 4
+        
+    def forward(self, X):
+        # Q: [batch, seq, n_heads, d_k]
+        # K, V: [batch, seq, n_kv_heads, d_k]
+        
+        # Repeat KV for each group
+        K = K.repeat(self.group_size, axis=2)  # Expand to match Q heads
+        V = V.repeat(self.group_size, axis=2)
+        
+        # Standard attention computation
+        return self_attention(Q, K, V)</div>
+
+        <h2>4. Multi-Head Latent Attention (MLA)</h2>
+        
+        <div class="info-box">
+            <strong>DeepSeek's Innovation:</strong> MLA compresses KV cache by projecting to a low-rank latent space, reducing memory while maintaining capacity.
+        </div>
+
+        <div class="formula-box">
+            <strong>c<sub>KV</sub> = W<sub>DKV</sub> h</strong> (down-project to latent)<br>
+            <strong>K = W<sub>UK</sub> c<sub>KV</sub></strong>, <strong>V = W<sub>UV</sub> c<sub>KV</sub></strong> (up-project when needed)
+        </div>
+
+        <div class="code-block"># Multi-Head Latent Attention (MLA) - DeepSeek-V2
+class MLA:
+    def __init__(self, d_model, n_heads, kv_rank):
+        self.d_model = d_model  # 2560
+        self.n_heads = n_heads   # 32
+        self.kv_rank = kv_rank   # 512 (compressed)
+        
+        # Down-projection (compress KV)
+        self.W_DKV = np.random.randn(d_model, kv_rank) * 0.02
+        
+        # Up-projection (expand K, V)
+        self.W_UK = np.random.randn(kv_rank, d_model) * 0.02
+        self.W_UV = np.random.randn(kv_rank, d_model) * 0.02
+        
+        self.W_Q = np.random.randn(d_model, d_model) * 0.02
+    
+    def forward(self, h):
+        # Compress KV to latent
+        c_kv = h @ self.W_DKV  # [batch, seq, kv_rank]
+        # Store c_kv in cache (5x smaller than full KV!)
+        
+        # Expand when computing attention
+        K = c_kv @ self.W_UK  # [batch, seq, d_model]
+        V = c_kv @ self.W_UV
+        Q = h @ self.W_Q
+        
+        return self_attention(Q, K, V)
+    
+# Memory comparison:
+# Standard: cache = 2 × seq × d_model = 2 × 4096 × 2560 = 21M params
+# MLA:      cache = seq × kv_rank = 4096 × 512 = 2M params (10x reduction!)</div>
+
+        <div class="nav" style="margin-top: 30px;">
+            <a href="index.html">🏠 Home</a>
+            <a href="transformer.html">Next: Transformer Architecture →</a>
+        </div>
+    </div>
+
+    <script>
+        function generateAttention() {
+            const container = document.getElementById('attentionMatrix');
+            const tokens = ['The', 'cat', 'sat', 'down'];
+            let html = '<h4>Attention Weights Matrix:</h4><table style="width:auto;margin:20px auto;">';
+            html += '<tr><th></th>' + tokens.map(t => `<th>${t}</th>`).join('') + '</tr>';
+            
+            for (let i = 0; i < 4; i++) {
+                let weights = Array(4).fill(0).map(() => Math.random());
+                const sum = weights.reduce((a,b) => a+b);
+                weights = weights.map(w => w/sum);
+                
+                html += `<tr><th>${tokens[i]}</th>`;
+                for (let j = 0; j < 4; j++) {
+                    const intensity = Math.floor(weights[j] * 255);
+                    html += `<td style="background:rgba(52,152,219,${weights[j]});color:${weights[j]>0.5?'white':'black'};text-align:center;">${weights[j].toFixed(2)}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</table><p style="text-align:center;color:#7f8c8d;">Each row sums to 1.0 (softmax)</p>';
+            container.innerHTML = html;
+        }
+        
+        function showCausalMask() {
+            const container = document.getElementById('attentionMatrix');
+            const tokens = ['The', 'cat', 'sat', 'down'];
+            let html = '<h4>Causal (Decoder) Attention Mask:</h4><table style="width:auto;margin:20px auto;">';
+            html += '<tr><th></th>' + tokens.map(t => `<th>${t}</th>`).join('') + '</tr>';
+            
+            for (let i = 0; i < 4; i++) {
+                html += `<tr><th>${tokens[i]}</th>`;
+                for (let j = 0; j < 4; j++) {
+                    if (j <= i) {
+                        html += `<td style="background:#27ae60;color:white;text-align:center;">✓</td>`;
+                    } else {
+                        html += `<td style="background:#e74c3c;color:white;text-align:center;">✗</td>`;
+                    }
+                }
+                html += '</tr>';
+            }
+            html += '</table><p style="text-align:center;color:#7f8c8d;">Tokens can only attend to previous tokens (autoregressive)</p>';
+            container.innerHTML = html;
+        }
+        
+        generateAttention();
+    </script>
+</body>
+</html>
